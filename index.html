@@ -541,6 +541,19 @@ body.teste #titulo::after{content:"TESTE";display:inline-block;margin-left:8px;p
 /* ---- pesquisa com clientes BAND ---- */
 .pqst{border-radius:7px;padding:2px 7px;font-size:11.5px;font-weight:700}
 .pqst.p{background:var(--ok-bg);color:var(--ok)}.pqst.w{background:var(--wa-bg);color:var(--wa)}
+.pqcli{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.pqcli button{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;color:var(--ink);
+ border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;min-height:40px}
+.pqcli button svg{width:17px;height:17px}
+.pqcli button.wa{border-color:#25D366;color:#128C4B}
+.cta.wa{background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;gap:9px}
+.cta.wa svg{width:21px;height:21px}
+.fichac{margin:2px 0 10px}.fichac b{display:block;font-size:17px}.fichac span{color:var(--ink2);font-size:13px}
+.fichag{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.fichag .gl{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
+.fichal{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.fichal:first-of-type{border-top:0}
+.fichal span{color:var(--ink2);flex:0 0 42%}.fichal b{font-weight:600;text-align:right;overflow-wrap:anywhere}
 .pqbt{margin-top:9px;background:var(--red);color:#fff;border-radius:10px;padding:10px 13px;font-size:13.5px;font-weight:700;min-height:40px}
 .pqbt.o{background:#fff;color:var(--ink2);border:1.5px solid var(--line)}
 .pqcab{background:#fff;border-radius:13px;box-shadow:var(--sh);padding:11px 14px;margin-top:10px}
@@ -651,7 +664,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.0.0';
+const VERSAO='3.1.0';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -1023,6 +1036,8 @@ const remarcada=c=>{const v=S.vis[c.cnpj];return !!(v&&v.reagendada)};
 
 /* ---------------- ícones ---------------- */
 const IC={
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+ whats:'<path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.5z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1.2-1.6-2.1-1-1 1a5 5 0 0 1-2.5-2.5l1-1-1-2.1z"/>',
  busca:'<path d="M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3"/>',
  filtro:'<path d="M3 5h18M6 12h12M10 19h4"/>',
  lista:'<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -1284,6 +1299,12 @@ async function entrar(){
    Quem trabalha em mais de uma categoria (Digital, SSD, STILL, Novos Negócios, Cerveja) escolhe
    no seletor do topo. Cada categoria tem o seu roteiro, missões e pesquisas. Trocar só deixa
    quando não há nada esperando envio, para cada visita subir na categoria em que foi feita. */
+/* O que cada categoria mostra, definido no banco (rtm.categorias.config).
+   Digital: semProspeccao = a Prospecção sai do menu e do Meu dia; nomePesquisa = "Cliente B2B". */
+function catCfg(){const c=(S.cats||[]).find(x=>x.id===S.cat);return (c&&c.config)||{}}
+const semPros=()=>!!catCfg().semProspeccao;
+const nomePq=()=>catCfg().nomePesquisa||'Pesquisa';
+const ehB2B=()=>nomePq()!=='Pesquisa';
 function escolheCat(){
   const l=S.cats||[];
   if(!l.length){S.cat=null;return}
@@ -1783,8 +1804,9 @@ function renderInterno(){
   if(tela_==='form'&&tmp&&($('fobs')||$('fnome')))colhe();
   /* acima do título, a frente de trabalho a que a tela pertence */
   const fr=FRENTE_DA_TELA[tela_];
-  $('titulo').innerHTML=(fr?'<small class="'+fr+'">'+(fr==='pros'?'Prospecção':'Pesquisa')+'</small>':'')+
-    esc(TITULOS[tela_]||'Meu dia');
+  const tB2B={pesquisa:'Clientes B2B',pesqform:'Registrar atendimento',pesqfeita:'Atendimento registrado'};
+  $('titulo').innerHTML=(fr?'<small class="'+fr+'">'+(fr==='pros'?'Prospecção':esc(nomePq()))+'</small>':'')+
+    esc((ehB2B()&&tB2B[tela_])||TITULOS[tela_]||'Meu dia');
   const p=pendentes().length;
   /* o selo do sininho conta o que precisa de atenção: mensagens não lidas
      e visitas ainda na fila de envio */
@@ -1883,7 +1905,7 @@ const inRotulo=(f,tipo)=>(FRENTES&&FRENTES.length&&f.ord[0]===tipo)?'Foco agora'
 function inFrentes(){
   const m=minha(),hj=diaDeHoje(),rh=hj?m.filter(c=>c.dia===hj):[];
   /* a ordem do coordenador; sem ela, prospecção antes das pesquisas, como sempre foi */
-  const ord=['pros'].concat(PESQS.map(p=>'pq:'+p.id)).map((k,i)=>{const c=frCfg(k);return {k,o:c&&c.ordem!=null?+c.ordem:1000+i}})
+  const ord=(semPros()?[]:['pros']).concat(PESQS.map(p=>'pq:'+p.id)).map((k,i)=>{const c=frCfg(k);return {k,o:c&&c.ordem!=null?+c.ordem:1000+i}})
     .sort((a,b)=>a.o-b.o).map(x=>x.k);
   /* o destaque é a primeira frente da ordem em que há trabalho para hoje e que já começou */
   const tem=k=>k==='pros'?rh.length>0:((frPesq(k)||{clientes:[]}).clientes.length>0);
@@ -1915,7 +1937,7 @@ function inHeroPesq(f,k){
   const tot=cl.length,ok=cl.filter(c=>pqFeitaEm(p,c)).length,vol=cl.filter(c=>pqVoltarEm(p,c)).length;
   const fazer=tot-ok-vol,pct=tot?Math.round(ok/tot*100):0;
   const a=pqAndamentoDe(p),and=a&&cl.find(c=>String(c.cod)===String(a.cod));
-  return '<div class="inhero pesq"><div class="rot">'+inRotulo(f,k)+'</div><h3>Pesquisa</h3>'+
+  return '<div class="inhero pesq"><div class="rot">'+inRotulo(f,k)+'</div><h3>'+esc(nomePq())+'</h3>'+
     '<div class="sub">'+esc(p.nome||'')+'</div>'+
     '<span class="pub">Clientes BAND</span>'+inPrazoHero(k)+
     '<div class="num"><b>'+fmt(ok)+'</b> de '+fmt(tot)+' clientes respondidos</div>'+
@@ -1927,7 +1949,7 @@ function inHeroPesq(f,k){
       '<div><small>Pesquisa começada</small><b>'+esc(and.nome)+'</b><span>ainda não salva</span></div>'+
       svg('seta',2.2)+'</div>':'')+
     '<button class="inir" onclick="pqVai('+i+')">'+
-      (fazer+vol?'Abrir a lista da pesquisa':'Pesquisa concluída · ver a lista')+svg('seta2',2.2)+'</button></div>';
+      (fazer+vol?(ehB2B()?'Abrir a lista de clientes':'Abrir a lista da pesquisa'):(ehB2B()?'Clientes concluídos · ver a lista':'Pesquisa concluída · ver a lista'))+svg('seta2',2.2)+'</button></div>';
 }
 function inCartaoPros(f){
   const m=f.m; if(!m.length)return '';
@@ -1951,7 +1973,7 @@ function inCartaoPesq(f,k){
   const tot=p.clientes.length; if(!tot)return '';
   const ok=p.clientes.filter(c=>pqFeitaEm(p,c)).length,pct=Math.round(ok/tot*100);
   return '<div class="infr pesq" role="button" onclick="pqVai('+PESQS.indexOf(p)+')"><span class="bol">'+svg('pesquisa',2)+'</span>'+
-    '<div class="tx"><b>Pesquisa</b><em>Cliente BAND</em><span>'+esc(p.nome||'Pesquisa')+' · '+
+    '<div class="tx"><b>'+esc(nomePq())+'</b><em>Cliente BAND</em><span>'+esc(p.nome||'Pesquisa')+' · '+
     fmt(ok)+' de '+fmt(tot)+' respondidos</span>'+inPrazoCartao(k)+
     '<div class="prog"><i style="width:'+pct+'%"></i></div></div>'+svg('seta',2.2)+'</div>';
 }
@@ -4111,8 +4133,9 @@ function pqCartao(c){
         '<button class="cd" onclick="copiaCod(\''+cod+'\')" aria-label="Copiar código">'+svg('chave',1.9)+cod+'</button></div>'+
       (c.consultor?'<div class="pi">Consultor de vendas: <strong style="color:var(--ink)">'+esc(c.consultor)+'</strong></div>':'')+
       '<div class="pi" style="color:var(--ink3)">'+esc([temGps&&c.rota?'Rota '+c.rota:'',c.endereco||c.bairro,c.cidade].filter(Boolean).join(' · '))+'</div>'+
+      pqBotoesCli(cod)+
       '<button class="pqbt'+(g&&!volta?' o':'')+'" onclick="pqAbre(\''+cod+'\')">'+
-        (!g?'Responder pesquisa':volta?'Tentar de novo':'Ver respostas')+'</button></div>'+
+        (!g?(ehB2B()?'Registrar atendimento':'Responder pesquisa'):volta?'Tentar de novo':(ehB2B()?'Ver atendimento':'Ver respostas'))+'</button></div>'+
     '<div class="pb"><button class="acao" onclick="rotaPara('+c.lat+','+c.lon+')" aria-label="Ir até lá">'+svg('rota')+'</button></div></div>';
 }
 function vPesquisa(){
@@ -4197,7 +4220,8 @@ function pqCab(cod){
   const c=pqAcha(cod)||{nome:'Cliente',cod};
   return '<div class="pqcab"><b>'+esc(c.nome)+'</b><span>Código '+esc(String(c.cod))+(c.rota?' · rota '+esc(c.rota):'')+
     (c.seg?' · '+esc(c.seg):'')+'</span>'+
-    (c.consultor?'<span style="display:block;margin-top:2px">Consultor de vendas: <strong style="color:var(--ink)">'+esc(c.consultor)+'</strong></span>':'')+'</div>';
+    (c.consultor?'<span style="display:block;margin-top:2px">Consultor de vendas: <strong style="color:var(--ink)">'+esc(c.consultor)+'</strong></span>':'')+
+    pqBotoesCli(String(c.cod))+'</div>';
 }
 function vPesqForm(){
   if(!PQ)return '<div class="vazio">Nenhuma pesquisa aberta.</div><button class="cta o" onclick="tela(\'pesquisa\')">Voltar para a lista</button>';
@@ -4383,10 +4407,66 @@ function pqSalva(){
   pqMapa(PESQ.id)[cod]=g;S.pesq.andamento=null;PQ=null;save();
   audPasso('pesquisa salva');
   toast(PQ_VOLTAR.indexOf(g.situacao)>=0?'Guardado. O cliente ficou na lista Voltar.'
-    :'Pesquisa salva'+(g.acomp.length?' · '+g.acomp.length+(g.acomp.length>1?' acompanhamentos':' acompanhamento'):''));
+    :(ehB2B()?'Atendimento salvo':'Pesquisa salva')+(g.acomp.length?' · '+g.acomp.length+(g.acomp.length>1?' acompanhamentos':' acompanhamento'):''));
   enviaPesquisas(true);
   pqEnviaFotos();
-  tela('pesquisa');
+  /* atendimento concluido: abre o registro, com o "Compartilhar resumo da visita" em cima.
+     Quem ficou para voltar volta direto para a lista, como antes. */
+  if(PQ_VOLTAR.indexOf(g.situacao)<0){PQV=cod;tela('pesqfeita')}else tela('pesquisa');
+}
+/* ---- ficha do cliente, consultor e resumo da visita ---- */
+/* A ficha vem da base enviada pela coordenação (campo "dados" do cliente): grupos de [rótulo, valor].
+   Latitude e longitude não entram: servem só ao mapa e à distância. */
+function pqBotoesCli(cod){
+  const c=pqAcha(cod);if(!c)return '';
+  const d=c.dados||{},temFicha=Array.isArray(d.grupos)&&d.grupos.length;
+  if(!temFicha&&!c.consultor)return '';
+  return '<div class="pqcli">'+
+    (temFicha?'<button onclick="event.stopPropagation();pqFicha(\''+esc(String(cod))+'\')">'+svg('info',2)+'Informações do Cliente</button>':'')+
+    '<button class="wa" onclick="event.stopPropagation();pqConsultor(\''+esc(String(cod))+'\')">'+svg('whats',2)+'Falar com o Consultor</button></div>';
+}
+function pqFicha(cod){
+  const c=pqAcha(cod);if(!c)return;
+  const gr=((c.dados||{}).grupos||[]).filter(g=>Array.isArray(g)&&Array.isArray(g[1]));
+  const corpo='<div class="fichac"><b>'+esc(c.nome)+'</b><span>Código '+esc(String(c.cod))+(c.seg?' · '+esc(c.seg):'')+'</span></div>'+
+    gr.map(g=>'<div class="fichag"><div class="gl">'+esc(g[0])+'</div>'+
+      g[1].filter(x=>x&&x[1]!=null&&String(x[1]).trim()!=='').map(x=>'<div class="fichal"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('')+'</div>').join('');
+  abreFolha('Informações do Cliente',corpo,'Fechar');
+}
+/* WhatsApp: número com 55 e DDD; sem número na base, avisa */
+function pqConsultor(cod){
+  const c=pqAcha(cod)||{},d=c.dados||{},num=String(d.whatsConsultor||'').replace(/\D/g,'');
+  if(num.length<12)return toast('O contato do consultor '+(c.consultor?c.consultor+' ':'')+'não está cadastrado.');
+  const cat=((S.cats||[]).find(x=>x.id===S.cat)||{}).nome||'';
+  const txt='Olá'+(c.consultor?', '+String(c.consultor).split(' ')[0]:'')+'! Aqui é '+meuNome()+(cat?', desenvolvedor de '+cat:'')+
+    '. Sobre o cliente '+c.cod+' – '+c.nome+': ';
+  abreLink('https://wa.me/'+num+'?text='+encodeURIComponent(txt));
+}
+function abreLink(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+/* o resultado do atendimento em uma linha: situação na chegada, cadastro no app e positivação */
+function pqResultadoTxt(r){
+  const q=id=>PQ_QUEST.find(x=>x.id===id);
+  if(r.situacao&&r.situacao!=='falou'&&q('situacao'))return pqTexto(q('situacao'),r.situacao,r);
+  const partes=[];
+  [['f_cadastro','Cadastro no app'],['f_positivou','Positivação']].forEach(([id,rot])=>{if(pqTem(r[id])&&q(id))partes.push(rot+': '+pqTexto(q(id),r[id],r))});
+  if(!partes.length&&q('situacao'))partes.push(pqTexto(q('situacao'),r.situacao,r));
+  return partes.join(' · ')||'Atendimento registrado';
+}
+function pqResumoTexto(cod){
+  const g=pqReg(cod),c=pqAcha(cod)||{nome:g&&g.nome,cod};if(!g)return '';
+  const cat=(((S.cats||[]).find(x=>x.id===S.cat)||{}).nome||'').toUpperCase();
+  const r=g.r||{},obs=[r.f_obs,r.obs,r.f_falta].filter(x=>x&&String(x).trim())[0];
+  return 'RESUMO DE VISITA'+(cat?' | '+cat:'')+'\n'+
+    'Cliente: '+c.cod+' – '+(c.nome||'')+'\n'+
+    'Data e horário: '+g.data+' às '+g.hora+'\n'+
+    'Resultado: '+pqResultadoTxt(r)+
+    (obs?'\nObservação: '+String(obs).trim():'')+
+    '\nDesenvolvedor: '+meuNome();
+}
+function pqCompartilha(cod){
+  const t=pqResumoTexto(cod);if(!t)return toast('Atendimento não encontrado');
+  /* abre o WhatsApp para escolher qualquer conversa */
+  abreLink('https://wa.me/?text='+encodeURIComponent(t));
 }
 function vPesqFeita(){
   const g=PQV&&pqReg(PQV);
@@ -4396,6 +4476,7 @@ function vPesqFeita(){
       (g.duracao_seg?' · '+Math.max(1,Math.round(g.duracao_seg/60))+' min':'')+
       (g.dist!=null?' · a '+fmtKm(g.dist/1000)+' do cliente':'')+'<br>'+
       (g.recusada?'O servidor não aceitou: '+esc(g.recusada):g.enviado?'Já enviada para a base.':'Na fila de envio. Sobe sozinha quando houver sinal.')+'</div>'+
+    '<button class="cta wa" onclick="pqCompartilha(PQV)">'+svg('whats',2)+'Compartilhar resumo da visita</button>'+
     pqResumo(g.r,false).replace('<div style="height:90px"></div>','')+
     '<button class="cta o" onclick="pqRefaz()">Corrigir respostas</button>'+
     '<button class="cta o" onclick="tela(\'pesquisa\')">Voltar para a lista</button><div style="height:30px"></div>';
@@ -4409,6 +4490,7 @@ function pqRefaz(){
 /* ---------------- gaveta ---------------- */
 /* O texto da gaveta precisa refletir o roteiro em uso, não o que veio embutido. */
 function escopoAtual(){
+  if(semPros())return ((S.cats||[]).find(x=>x.id===S.cat)||{}).nome||M.cidade;
   if(PLANO&&PLANO.escopo)return PLANO.escopo;
   if(PLANO){
     const c=[...new Set(minha().map(x=>typeof CIDADES!=='undefined'&&CIDADES?CIDADES[x.ci]:null).filter(Boolean))];
@@ -4428,7 +4510,7 @@ function abrirGaveta(){
    '<div class="cabeca">'+
      '<div class="quem"><div class="av">'+esc(String(S.login||'DC').toUpperCase())+'</div><div>'+
        '<b>'+esc(meuNome())+'</b><span>'+esc(escopoAtual())+' · '+
-         fmt(m.length)+' pontos no roteiro</span>'+
+         (semPros()?fmt(pqCli().length)+' clientes':fmt(m.length)+' pontos no roteiro')+'</span>'+
      '</div></div>'+
      '<button class="sinc" onclick="enviar(false)">'+svg('sinc',2)+'Sincronizar</button>'+
      '<div class="quando"><span>'+(S.sync.ultimo?'Enviado '+esc(S.sync.ultimo):'Nunca enviado')+
@@ -4436,26 +4518,26 @@ function abrirGaveta(){
    '</div>'+
    '<div class="meio"><nav>'+
      item('inicio','casa','Meu dia')+
-     grupo('pros','Prospecção','quem ainda não é cliente BAND')+
+     (semPros()?'':grupo('pros','Prospecção','quem ainda não é cliente BAND')+
      item('visitas','alvo','Visitas de prospecção')+
      item('feitas','conferido','Visitas feitas')+
      item('clientes','pino','Pontos do roteiro')+
      item('perto','loja','Clientes BAND por perto'+(nviz?' · '+nviz:''))+
-     item('resultados','grafico','Indicadores')+
-     grupo('pesq','Pesquisa','quem já é cliente BAND')+
+     item('resultados','grafico','Indicadores'))+
+     grupo('pesq',esc(nomePq()),'quem já é cliente BAND')+
      /* uma pesquisa: um item, como sempre; mais de uma: um item para cada, com o nome dela */
      (PESQS.length>1
        ?PESQS.map((p,i)=>'<button class="'+((tela_==='pesquisa'||tela_==='pesqform'||tela_==='pesqfeita')&&PESQ&&PESQ.id===p.id?'on':'')+'" onclick="pqVai('+i+')">'+
            svg('pesquisa')+'<span>'+esc(p.nome||'Pesquisa')+' · '+fmt(p.clientes.filter(c=>!pqFeitaEm(p,c)).length)+' a fazer</span></button>').join('')
-       :item('pesquisa','pesquisa',pqCli().length?'Clientes da pesquisa · '+
-           fmt(pqCli().filter(c=>!pqFeita(c)).length)+' a fazer':'Clientes da pesquisa'))+
+       :item('pesquisa','pesquisa',(ehB2B()?'Clientes B2B':'Clientes da pesquisa')+(pqCli().length?' · '+
+           fmt(pqCli().filter(c=>!pqFeita(c)).length)+' a fazer':'')))+
      grupo('','Aplicativo','')+
      item('avisos','sino','Avisos'+(nlid?' · '+nlid:''))+
      item('base','nuvem','Conta e envio')+'<hr>'+
      '<button class="sair" onclick="sair()">'+svg('sair')+'Sair</button>'+
    '</nav></div>'+
    '<div class="rodape">'+
-     '<div class="ver">Versão '+VERSAO+'<br>'+feitas+' de '+fmt(m.length)+' visitados</div>'+
+     '<div class="ver">Versão '+VERSAO+(semPros()?'':'<br>'+feitas+' de '+fmt(m.length)+' visitados')+'</div>'+
    '</div>';
   $('gav').classList.add('on');
 }

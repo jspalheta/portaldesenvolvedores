@@ -533,7 +533,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.0.0';
+const VERSAO='2.1.0';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -835,7 +835,7 @@ const BREVE={
 function pintaLado(){
   /* na Pesquisa, o número é o de acompanhamentos que ninguém começou a tratar */
   const n={msgs:D.msgs.length,visitas:hojeVis().length,pesquisa:Object.values(PQD.ac).filter(a=>a.status==='aberto').length};
-  $('nav').innerHTML=MODULOS.map(([g,todos])=>{const itens=todos.filter(([k])=>podeVer(k));if(!itens.length)return '';return '<div class="grupo">'+g+'</div>'+itens.map(([k,t,breve])=>{breve=breve===1;return ''+
+  $('nav').innerHTML=MODULOS.map(([g,todos])=>{const itens=todos.filter(([k])=>podeVer(k));if(!itens.length)return '';return '<div class="grupo">'+g+'</div>'+itens.map(([k,t,breve])=>{breve=breve===1;if(k==='pesquisa'&&catCfg().nomePesquisa)t=catCfg().nomePesquisa;return ''+
     '<button data-m="'+k+'" class="'+(breve?'breve':'')+'"'+(MOD===k?' aria-current="page"':'')+'>'+svg(k)+'<span>'+t+'</span>'+
     (breve?'<span class="tag">em breve</span>':((k==='visitas'||k==='pesquisa')&&n[k]?'<span class="n">'+n[k]+'</span>':''))+'</button>'}).join('')}).join('');
   if($('papel'))$('papel').textContent=EU?(ehAdmin()?'Administração geral':'Responsável pela categoria'):'Gestão do campo';
@@ -896,6 +896,8 @@ const ehAdmin=()=>perfilEU()==='admin';
 const papelOk=p=>p==='admin'||p==='coordenador'||p==='responsavel';
 function catsMinhas(){if(ehAdmin())return CATS;const m=(EU&&EU.categorias)||[];return CATS.filter(c=>m.indexOf(c.id)>=0)}
 const catAtual=()=>CATS.find(c=>c.id===CAT)||null;
+/* o que a categoria mostra (rtm.categorias.config, r09). Digital: "Cliente B2B" e sem Prospecção */
+const catCfg=()=>((catAtual()||{}).config)||{};
 const nomeCat=()=>CAT==='todas'?'todas as categorias':((catAtual()||{}).nome||'');
 function comCat(nome,args){if(!CAT||!CAT_FUNCS.has(nome))return args;return Object.assign({},args||{},{p_categoria:CAT})}
 function guardaEstrutura(j){
@@ -1093,7 +1095,7 @@ function frRecarrega(){return carregaFrentes().then(()=>pintaMainSe('frentes')).
 const frBR=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'';
 function frLista(){
   const emUso=D.roteiros.find(r=>r.emUso),ativos=D.devs.filter(d=>d.ativo);
-  const l=[{id:'prospeccao',tipo:'pros',nome:'Prospecção',publico:'Não é cliente BAND',abre:'planejar',abreTxt:'Abrir o planejador',
+  const l=catCfg().semProspeccao?[]:[{id:'prospeccao',tipo:'pros',nome:'Prospecção',publico:'Não é cliente BAND',abre:'planejar',abreTxt:'Abrir o planejador',
     total:emUso?(+emUso.clientes||0):0,un:'pontos do roteiro',unFeito:'visitas',quem:ativos.map(d=>d.nome),semTotal:'Sem roteiro publicado'}];
   PQD.lista.filter(p=>p.status==='ativa').forEach(p=>{
     const meus=PQD.p&&PQD.p.id===p.id?[...new Set(PQD.cli.map(c=>c.dev).filter(Boolean))].map(pqNomeDev):[];
@@ -1101,8 +1103,9 @@ function frLista(){
       total:+p.clientes||0,feitos:+p.respostas||0,un:'clientes',unFeito:'respondidos',quem:meus,semTotal:'Sem clientes'})});
   l.forEach((f,i)=>{const c=FRD.cfg[f.id]||{};f.inicio=c.inicio||'';f.prazo=c.prazo||'';f.ordem=c.ordem!=null?+c.ordem:1000+i});
   /* na prospecção contam as visitas registradas dentro do período da frente */
-  const pr=l[0],ini=pr.inicio?new Date(pr.inicio+'T00:00:00'):null,fim=pr.prazo?new Date(pr.prazo+'T23:59:59'):null;
-  pr.feitos=D.visitas.filter(v=>{const d=dataDe(v);return (!ini||(d&&d>=ini))&&(!fim||(d&&d<=fim))}).length;
+  const pr=l.find(f=>f.tipo==='pros');
+  if(pr){const ini=pr.inicio?new Date(pr.inicio+'T00:00:00'):null,fim=pr.prazo?new Date(pr.prazo+'T23:59:59'):null;
+    pr.feitos=D.visitas.filter(v=>{const d=dataDe(v);return (!ini||(d&&d>=ini))&&(!fim||(d&&d<=fim))}).length}
   return l.sort((a,b)=>a.ordem-b.ordem);
 }
 function frPrazo(f){
