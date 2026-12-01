@@ -55,6 +55,8 @@ aside{grid-row:1 / 3}
 #catbar .fixa{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14px}
 #catbar .fixa i{width:10px;height:10px;border-radius:50%;background:var(--c,#999)}
 #catbar .dir{margin-left:auto;font-size:12px;color:var(--ink2)}
+#catbar .avsino{margin-left:auto;border-radius:99px;padding:5px 12px;font-size:12.5px;color:var(--ink2);background:#fff}#catbar .avsino+.dir{margin-left:12px}
+#catbar .avsino.tem{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C;font-weight:700}
 main{grid-column:2}
 aside{background:var(--lado);color:var(--lado-txt);display:flex;flex-direction:column;overflow-y:auto}
 .marca{display:flex;gap:10px;align-items:center;padding:18px 16px;border-bottom:1px solid #303136}
@@ -522,6 +524,25 @@ body.teste .cab{top:0}
 .plista small{display:block;color:var(--ink2);font-size:11.5px}.plista .n{width:22px;height:22px;border-radius:50%;background:var(--verm);color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;flex:none}
 @media(max-width:900px){.bres{grid-template-columns:repeat(3,1fr)}.pgrid{grid-template-columns:1fr}}
 .ajuda-acesso{margin:22px 0 0;padding:12px 14px;border-radius:10px;background:var(--azul-bg);color:#174f99;font-size:13.5px;line-height:1.5}
+
+/* r11: monitor do Ao vivo */
+.avdev .mst{font-size:12px;color:var(--ink);font-weight:600;display:flex;align-items:center;gap:6px;margin-top:3px}
+.avdev .mst i{width:9px;height:9px;border-radius:50%;background:var(--mc);flex:none}
+.avdev[aria-pressed="true"] .mst{color:#fff}
+.avalc{margin:16px 0}
+.avalista{display:flex;flex-direction:column}
+.aval{display:flex;gap:12px;align-items:flex-start;padding:12px 18px;border-top:1px solid var(--linha)}
+.aval:first-child{border-top:none}
+.aval .bola{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+.aval .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.aval small{color:var(--ink2);font-size:12.5px}.aval small.nota{color:var(--ink)}
+.aval.ok b{color:var(--ink2)}
+.avnota{display:flex;gap:8px;margin-top:8px}.avnota input{flex:1;border:1px solid var(--linha);border-radius:9px;padding:7px 10px}
+.avparam{border-bottom:1px solid var(--linha);background:#FAFAF8}
+.avparam .pmin{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}.avparam .pmin input{width:80px}
+.avparam input[type=time]{width:120px}
+.pdias{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;font-weight:600;align-items:center}.pdias label{display:flex;gap:5px;align-items:center;font-weight:500}
+.pista .alp{position:absolute;top:2px;bottom:2px;background:rgba(220,38,38,.28);border:1px solid #DC2626;border-radius:6px;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -550,7 +571,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.2.1';
+const VERSAO='2.3.0';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -824,6 +845,7 @@ const IC={
  conc:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  simul:'<path d="M4 4h16v16H4zM8 8h3M8 12h8M8 16h5"/>',
  pesquisa:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/>',
+ sino:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
  frentes:'<path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/>',
  formularios:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
  sair:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>'
@@ -865,6 +887,14 @@ function pintaLado(){
   $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>ir(b.dataset.m));
   const hv=hojeVis(),ativos=D.devs.filter(d=>d.ativo).length,emUso=D.roteiros.find(r=>r.emUso);
   const comInt=hv.filter(v=>/agora/i.test(v.interesse||'')).length;
+  if(semProsAqui()){
+    /* sem Prospecção: o resumo do dia são os atendimentos das missões e os alertas de parado */
+    const evh=avEventos(hojeBR()),ok=evh.filter(e=>e.sit===AV_PQ_NOME.ok).length,volt=evh.filter(e=>e.sit===AV_PQ_NOME.voltar).length;
+    const alh=AVP.estado==='ok'&&AVP.dia===hojeBR()?avAlertasDia(hojeBR(),avMonitor(hojeBR())).filter(x=>!x.tratado).length:0;
+    $('hoje').innerHTML='<div class="top"><span>Hoje</span><span class="pill">'+new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})+'</span></div>'+
+      '<h3>Atendimentos registrados</h3><div class="big">'+fmt(evh.length)+' <small>de '+fmt(ativos)+' desenvolvedores</small></div>'+
+      '<div class="mini"><div><b>'+fmt(ok)+'</b><span>conversas</span></div><div><b>'+fmt(volt)+'</b><span>para voltar</span></div><div><b>'+fmt(alh)+'</b><span>alertas</span></div></div>';
+  }else
   $('hoje').innerHTML='<div class="top"><span>Hoje</span><span class="pill">'+new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})+'</span></div>'+
     '<h3>Visitas registradas</h3><div class="big">'+fmt(hv.length)+' <small>de '+fmt(ativos)+' desenvolvedores</small></div>'+
     '<div class="mini"><div><b>'+fmt(comInt)+'</b><span>querem cadastro</span></div>'+
@@ -1271,7 +1301,7 @@ liga.atend=()=>{
 const K_CAT='rtm_painel_categoria';
 const CAT_FUNCS=new Set(['desenvolvedores_lista','desenvolvedor_criar','visitas_todas','roteiros','roteiro_completo',
   'mensagens_painel','mensagem_gravar','pesquisas','pesquisa_dados','pesquisa_publicar','pesquisa_respostas_do_dia',
-  'frentes','frentes_salvar','formularios','formulario_salvar','bases','base_salvar','base_linhas']);
+  'frentes','frentes_salvar','formularios','formulario_salvar','bases','base_salvar','base_linhas','aovivo_posicoes','alertas','alerta_tratar','monitor_salvar']);
 let CATS=[],CAT=null;
 const ESTR={cats:[],pessoas:[],vinculos:[],erro:''};
 /* o banco responde papel "coordenador" (o portal antigo continua entrando) e o perfil: admin ou responsavel */
@@ -1304,7 +1334,7 @@ function trocaCat(id){
 function pintaCatbar(){
   const el=$('catbar');if(!el)return;
   const minhas=catsMinhas(),cor=c=>' style="--c:'+esc(c.cor||'#999')+'"';
-  const quem='<span class="dir">'+esc((EU&&EU.nome)||'')+' · '+(ehAdmin()?'Administração geral':'Responsável')+'</span>';
+  const quem='<button id="avsino" class="avsino" style="display:none" onclick="ir(\'aovivo\')"></button><span class="dir" style="margin-left:12px">'+esc((EU&&EU.nome)||'')+' · '+(ehAdmin()?'Administração geral':'Responsável')+'</span>';
   if(!minhas.length){el.innerHTML='<span class="rot">'+(ESTR.erro?'Não consegui ler as categorias: '+esc(ESTR.erro):'Nenhuma categoria liberada para esta conta.')+'</span>'+quem;return}
   /* responsável por uma categoria só: o seletor vira um selo fixo */
   if(minhas.length===1&&!ehAdmin()){const c=minhas[0];el.innerHTML='<span class="rot">Categoria</span><span class="fixa"'+cor(c)+'><i></i>'+esc(c.nome)+'</span>'+quem;return}
@@ -1884,7 +1914,9 @@ function avEventos(dia){
       gps:r.gps_lat!=null&&isFinite(+r.gps_lat)?{lat:+r.gps_lat,lon:+r.gps_lon}:null,
       cor:COR_PQ[tipo],sit:AV_PQ_NOME[tipo],dur,km:r.dist==null?NaN:(+r.dist)/1000,quer:false,id:r.cod});
   });
-  return FA.fr?ev.filter(e=>e.fr===FA.fr):ev;
+  /* r10: sem Prospecção na categoria, o Ao vivo não mostra visita de prospecção */
+  const ev2=semProsAqui()?ev.filter(e=>e.fr!=='pros'):ev;
+  return FA.fr?ev2.filter(e=>e.fr===FA.fr):ev2;
 }
 /* o nome da frente de um registro: na pesquisa, com o nome da pesquisa (pode haver mais de uma em campo) */
 const avFrente=e=>e.fr==='pesq'&&e.pq?'Pesquisa · '+e.pq:AV_FR[e.fr];
@@ -1921,6 +1953,193 @@ async function avAbrePq(pid,cod){
   }
   abrePq(cod);
 }
+/* ---------------- monitor do Ao vivo: paradas e situação (a MESMA conta no app e no portal) ----------------
+   pontos: [{t (minutos do dia), lat, lon}] em ordem; ativ: [[início, fim]] dos atendimentos registrados, em minutos;
+   cfg: os parâmetros da categoria (config.monitor); o: {semana (0 = domingo), agora (minutos; só para hoje)}.
+   Parado = no mesmo lugar (dentro do raio) e sem registrar atendimento. Sem posição por mais de "sem sinal"
+   não é parada: é sem sinal. O almoço (até almocoMin, dentro da janela do almoço) é descontado uma vez por dia. */
+const MON_PADRAO={paradoMin:60,atencaoMin:30,raioM:300,inicio:'08:00',fim:'18:00',dias:[1,2,3,4,5],almocoMin:72,almocoDe:'11:00',almocoAte:'14:30',semSinalMin:15,intervaloMin:5};
+const monCfg=c=>Object.assign({},MON_PADRAO,c||{});
+const monH=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m?(+m[1])*60+(+m[2]):null};
+const monTxt=m=>{m=Math.max(0,Math.round(m));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const monDur=m=>{m=Math.max(0,Math.round(m));return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+function monKm(a,b){const p=Math.PI/180,dl=(b.lat-a.lat)*p,dn=(b.lon-a.lon)*p,x=Math.sin(dl/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin(dn/2)**2;return 2*6371*Math.asin(Math.sqrt(x))}
+function monParadas(pontos,ativ,cfg,o){
+  cfg=monCfg(cfg);o=o||{};
+  const w0=monH(cfg.inicio),w1=monH(cfg.fim),diaOk=(cfg.dias||[]).indexOf(o.semana)>=0,hoje=o.agora!=null;
+  const pts=(pontos||[]).filter(p=>p.t>=w0&&p.t<=w1&&isFinite(p.lat)&&isFinite(p.lon)).sort((a,b)=>a.t-b.t);
+  /* 1. os grupos de posições no mesmo lugar, quebrando quando a pessoa sai do raio ou fica sem sinal */
+  const grupos=[];let g=null;
+  pts.forEach((p,i)=>{
+    const ant=pts[i-1];
+    if(g&&ant&&p.t-ant.t>cfg.semSinalMin){g.fim=ant.t;grupos.push(g);g=null}
+    if(g&&monKm(g.ancora,p)*1000>cfg.raioM){g.fim=p.t;grupos.push(g);g=null}
+    if(!g)g={ini:p.t,ancora:p,ult:p};else g.ult=p;
+  });
+  let ultimo=pts.length?pts[pts.length-1].t:null;
+  if(g){const aberto=hoje&&o.agora-g.ult.t<=cfg.semSinalMin&&o.agora<=w1;g.fim=aberto?Math.min(o.agora,w1):g.ult.t;g.aberta=aberto;grupos.push(g)}
+  /* 2. dentro de cada grupo, os trechos sem atendimento registrado */
+  const at=(ativ||[]).filter(a=>a&&a[1]!=null).map(a=>[a[0]==null?a[1]:Math.min(a[0],a[1]),a[1]]).sort((a,b)=>a[0]-b[0]);
+  let trechos=[];
+  grupos.forEach(gr=>{
+    let cur=gr.ini;
+    at.forEach(a=>{if(a[1]<=cur||a[0]>=gr.fim)return;if(a[0]>cur)trechos.push({ini:cur,fim:a[0],g:gr,aberta:false});cur=Math.max(cur,a[1])});
+    if(gr.fim>cur)trechos.push({ini:cur,fim:gr.fim,g:gr,aberta:!!gr.aberta});
+  });
+  trechos=trechos.map(t=>({ini:t.ini,fim:t.fim,min:t.fim-t.ini,lat:t.g.ancora.lat,lon:t.g.ancora.lon,aberta:t.aberta,desconto:0,almoco:false}));
+  /* 3. o almoço: o maior trecho que encosta na janela do almoço ganha o desconto, uma vez no dia */
+  const a0=monH(cfg.almocoDe),a1=monH(cfg.almocoAte);
+  const cand=trechos.filter(t=>t.fim>a0&&t.ini<a1&&t.min>=10).sort((a,b)=>b.min-a.min)[0];
+  if(cand){cand.desconto=Math.min(cfg.almocoMin,cand.min);cand.almoco=true}
+  trechos.forEach(t=>{t.efetivo=t.min-t.desconto;t.alerta=diaOk&&t.efetivo>=cfg.paradoMin;t.atencao=diaOk&&!t.alerta&&t.efetivo>=cfg.atencaoMin});
+  /* 4. a situação agora (só para hoje) */
+  let st={cor:'cinza',txt:'sem posição hoje'};
+  if(!hoje)st={cor:'',txt:''};
+  else if(!diaOk||o.agora<w0||o.agora>w1)st={cor:'fora',txt:'fora do horário de acompanhamento'};
+  else if(ultimo==null)st={cor:'cinza',txt:'sem posição hoje'};
+  else if(o.agora-ultimo>cfg.semSinalMin)st={cor:'cinza',txt:'sem sinal há '+monDur(o.agora-ultimo)};
+  else{
+    const ab=trechos.filter(t=>t.aberta).pop();
+    if(!ab)st={cor:'verde',txt:'em movimento ou em atendimento'};
+    else if(ab.almoco&&ab.min<=cfg.almocoMin)st={cor:'azul',txt:'parado há '+monDur(ab.min)+' · pode ser o almoço'};
+    else if(ab.alerta)st={cor:'vermelho',txt:'parado há '+monDur(ab.min)+(ab.desconto?' (fora o almoço, '+monDur(ab.efetivo)+')':'')};
+    else if(ab.atencao)st={cor:'amarelo',txt:'parado há '+monDur(ab.min)+(ab.desconto?' (fora o almoço, '+monDur(ab.efetivo)+')':'')};
+    else st={cor:'verde',txt:ab.min>=5?'no mesmo lugar há '+monDur(ab.min):'em movimento ou em atendimento'};
+  }
+  return {paradas:trechos,alertas:trechos.filter(t=>t.alerta),status:st,ultimo};
+}
+
+/* ---------------- Ao vivo: posição do app, alerta de parado e parâmetros (r11) ----------------
+   O app manda a posição a cada 5 minutos (só com o app aberto, nos dias e horários da categoria).
+   Aqui o portal calcula, com a MESMA conta do app, quem está parado e há quanto tempo, e mostra os
+   alertas "para análise". O gestor marca como analisado (fica guardado em rtm.alertas). */
+const AVP={dia:'',devs:[],monitor:null,estado:'',lendo:null,quando:0};
+const ALT={lista:[],estado:'',abre:'',salvando:false,vistos:null};
+const MONP={aberto:false,salvando:false};
+const isoDeBR=br=>{const m=String(br||'').split('/');return m.length===3?m[2]+'-'+m[1]+'-'+m[0]:''};
+function carregaPosicoes(dia){
+  if(AVP.estado==='sembanco')return Promise.resolve();
+  if(AVP.lendo)return AVP.lendo;
+  AVP.lendo=(async()=>{
+    try{const j=await rpc('aovivo_posicoes',{p_data:isoDeBR(dia)});
+      AVP.devs=j.devs||[];AVP.monitor=j.monitor||null;AVP.dia=dia;AVP.estado='ok'}
+    catch(e){if(e.semSessao)throw e;AVP.estado=/Could not find the function|PGRST202/i.test(e.message)?'sembanco':'erro'}
+    finally{AVP.quando=Date.now();AVP.lendo=null}
+  })();
+  return AVP.lendo;
+}
+function carregaAlertas(){
+  if(ALT.estado==='sembanco')return Promise.resolve();
+  const hj=new Date(),de=new Date(hj.getTime()-7*864e5),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return rpc('alertas',{p_de:iso(de),p_ate:iso(hj)}).then(j=>{ALT.lista=j.alertas||[];ALT.estado='ok'})
+    .catch(e=>{if(e.semSessao)throw e;ALT.estado=/Could not find the function|PGRST202/i.test(e.message)?'sembanco':'erro'});
+}
+const monDaCat=()=>monCfg(AVP.monitor||catCfg().monitor);
+/* as paradas e a situação de cada desenvolvedor no dia */
+function avMonitor(dia){
+  if(AVP.estado!=='ok'||AVP.dia!==dia)return {};
+  const ehHoje=dia===hojeBR(),m=dia.split('/'),semana=new Date(+m[2],+m[1]-1,+m[0]).getDay();
+  const agora=new Date(),agoraM=agora.getHours()*60+agora.getMinutes()+agora.getSeconds()/60;
+  const ev=avEventos(dia),cfg=monDaCat(),out={};
+  AVP.devs.forEach(d=>{
+    const pts=(d.pontos||[]).map(p=>{const h=String(p[0]).split(':');return {t:(+h[0])*60+(+h[1])+(+h[2]||0)/60,lat:+p[1],lon:+p[2]}});
+    const ativ=ev.filter(e=>e.dev===d.login&&e.j).map(e=>e.j);
+    const r=monParadas(pts,ativ,cfg,{semana,agora:ehHoje?agoraM:null});
+    r.temPontos=pts.length>0;r.pontos=pts;out[d.login]=r;
+  });
+  return out;
+}
+/* os alertas do dia, com a situação de análise */
+function avAlertasDia(dia,mon){
+  const iso=isoDeBR(dia),lista=[];
+  Object.keys(mon).forEach(l=>{const d=D.devs.find(x=>x.login===l);
+    mon[l].alertas.forEach(a=>{const ini=monTxt(a.ini),t=ALT.lista.find(x=>x.login===l&&x.data===iso&&x.inicio===ini);
+      lista.push(Object.assign({},a,{login:l,nome:d?d.nome:l,iniTxt:ini,fimTxt:monTxt(a.fim),chave:l+'|'+iso+'|'+ini,data:iso,tratado:t||null}))})});
+  return lista.sort((a,b)=>a.ini-b.ini);
+}
+const COR_MON={verde:'#16A34A',amarelo:'#D97706',vermelho:'#DC2626',azul:'#2563EB',cinza:'#9CA3AF',fora:'#9CA3AF'};
+function cartaoAlertas(dia,mon){
+  if(AVP.estado==='sembanco')return '<div class="info">Falta rodar o arquivo <b>r11</b> no banco para o Ao vivo receber a posição do app e os alertas de parado.</div>';
+  if(AVP.estado!=='ok')return '';
+  const al=avAlertasDia(dia,mon),cfg=monDaCat(),pend=al.filter(a=>!a.tratado).length;
+  return '<div class="cartao avalc"><div class="tt"><h2>Alertas de parado</h2><span>mais de '+monDur(cfg.paradoMin)+' no mesmo lugar sem atendimento, '+
+      esc(cfg.inicio)+' às '+esc(cfg.fim)+', sem contar o almoço · '+(pend?'<b style="color:var(--verm-esc)">'+pend+' para análise</b>':'nenhum para análise')+'</span>'+
+      (CAT!=='todas'?'<div class="acoes"><button class="bt peq" id="avparam">Parâmetros</button></div>':'')+'</div>'+
+    (MONP.aberto?formParametros(cfg):'')+
+    (al.length?'<div class="avalista">'+al.map(a=>{
+      const aberto=ALT.abre===a.chave;
+      return '<div class="aval'+(a.tratado?' ok':'')+'"><span class="bola" style="background:'+(a.tratado?'#9CA3AF':'#DC2626')+'"></span>'+
+        '<div class="tx"><b>'+esc(a.nome)+' · '+(a.aberta?'parado agora, há ':'parado ')+esc(monDur(a.min))+'</b>'+
+        '<small>das '+a.iniTxt+(a.aberta?' até agora':' às '+a.fimTxt)+(a.desconto?' · fora o almoço, '+esc(monDur(a.efetivo)):'')+
+        ' · <a href="https://www.google.com/maps?q='+a.lat+','+a.lon+'" target="_blank" rel="noopener">ver no mapa</a></small>'+
+        (a.tratado?'<small class="nota">Analisado por '+esc(a.tratado.por||'')+(a.tratado.nota?': '+esc(a.tratado.nota):'')+'</small>':'')+
+        (aberto?'<div class="avnota"><input id="avnota" maxlength="500" placeholder="O que aconteceu? (ex.: reunião na loja, pneu furado)" value="'+esc(a.tratado?a.tratado.nota:'')+'">'+
+          '<button class="bt peq verm" id="avnotaok" data-ch="'+esc(a.chave)+'"'+(ALT.salvando?' disabled':'')+'>Salvar</button><button class="bt peq" id="avnotax">Cancelar</button></div>':'')+
+        '</div>'+(aberto||CAT==='todas'?'':'<button class="bt peq" data-avanal="'+esc(a.chave)+'">'+(a.tratado?'Editar':'Analisar')+'</button>')+'</div>'}).join('')+'</div>'
+     :'<div class="vazio" style="padding:18px">Nenhum alerta de parado '+(dia===hojeBR()?'hoje':'neste dia')+'.</div>')+
+  '</div>';
+}
+const DIAS_SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+function formParametros(c){
+  const n=(id,r,v,suf)=>'<label>'+r+'<span class="pmin"><input type="number" id="mp_'+id+'" value="'+esc(v)+'">'+(suf||'')+'</span></label>';
+  const h=(id,r,v)=>'<label>'+r+'<input type="time" id="mp_'+id+'" value="'+esc(v)+'"></label>';
+  return '<div class="cc avparam"><div class="ajustes">'+
+    n('paradoMin','Alerta de parado depois de',c.paradoMin,' min')+n('atencaoMin','Atenção (amarelo) depois de',c.atencaoMin,' min')+
+    n('raioM','Mesmo lugar: até',c.raioM,' m')+h('inicio','Jornada: início',c.inicio)+h('fim','Jornada: fim',c.fim)+'</div>'+
+    '<div class="ajustes" style="margin-top:12px">'+n('almocoMin','Almoço: até',c.almocoMin,' min')+h('almocoDe','Almoço entre',c.almocoDe)+h('almocoAte','e',c.almocoAte)+
+    n('semSinalMin','Sem sinal depois de',c.semSinalMin,' min')+n('intervaloMin','GPS do app a cada',c.intervaloMin,' min')+'</div>'+
+    '<div class="pdias">Dias acompanhados: '+DIAS_SEM.map((d,i)=>'<label><input type="checkbox" data-mpdia="'+i+'"'+((c.dias||[]).indexOf(i)>=0?' checked':'')+'> '+d+'</label>').join('')+'</div>'+
+    '<p class="sub2">Valem para toda a equipe de '+esc(nomeCat())+'. O app passa a usar na próxima sincronização.</p>'+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="bt verm peq" id="mpsalva"'+(MONP.salvando?' disabled':'')+'>'+(MONP.salvando?'Salvando…':'Salvar parâmetros')+'</button><button class="bt peq" id="mpfecha">Fechar</button></div></div>';
+}
+function ligaAlertas(){
+  if($('avparam'))$('avparam').onclick=()=>{MONP.aberto=!MONP.aberto;pintaMain()};
+  if($('mpfecha'))$('mpfecha').onclick=()=>{MONP.aberto=false;pintaMain()};
+  if($('mpsalva'))$('mpsalva').onclick=async()=>{
+    const v=id=>$('mp_'+id).value,m={};
+    ['paradoMin','atencaoMin','raioM','almocoMin','semSinalMin','intervaloMin'].forEach(k=>m[k]=+v(k));
+    ['inicio','fim','almocoDe','almocoAte'].forEach(k=>m[k]=v(k));
+    m.dias=[...document.querySelectorAll('[data-mpdia]:checked')].map(x=>+x.dataset.mpdia);
+    MONP.salvando=true;pintaMain();
+    try{const j=await rpc('monitor_salvar',{p_monitor:m});AVP.monitor=j.monitor;const c=catAtual();if(c){c.config=Object.assign({},c.config,{monitor:j.monitor})}
+      MONP.aberto=false;toast('Parâmetros salvos')}
+    catch(e){if(e.semSessao)return sessaoCaiu();toast('Não salvei: '+e.message)}
+    MONP.salvando=false;pintaMain()};
+  document.querySelectorAll('[data-avanal]').forEach(b=>b.onclick=()=>{ALT.abre=b.dataset.avanal;pintaMain();setTimeout(()=>$('avnota')&&$('avnota').focus(),0)});
+  if($('avnotax'))$('avnotax').onclick=()=>{ALT.abre='';pintaMain()};
+  if($('avnotaok'))$('avnotaok').onclick=async()=>{
+    const dia=FA.dia||hojeBR(),a=avAlertasDia(dia,avMonitor(dia)).find(x=>x.chave===$('avnotaok').dataset.ch);if(!a)return;
+    ALT.salvando=true;const nota=$('avnota').value.trim();
+    try{await rpc('alerta_tratar',{p_alerta:{login:a.login,data:a.data,inicio:a.iniTxt,fim:a.aberta?'':a.fimTxt,minutos:Math.round(a.min),lat:a.lat,lon:a.lon,nota}});
+      await carregaAlertas();ALT.abre='';toast('Alerta analisado');pintaSino()}
+    catch(e){if(e.semSessao)return sessaoCaiu();toast('Não salvei: '+e.message)}
+    ALT.salvando=false;pintaMain()};
+}
+/* o sino no topo: os alertas de hoje ainda para análise, em qualquer tela */
+function pintaSino(){
+  const el=$('avsino');if(!el)return;
+  if(AVP.estado!=='ok'||AVP.dia!==hojeBR()){el.style.display='none';return}
+  const al=avAlertasDia(hojeBR(),avMonitor(hojeBR())),pend=al.filter(a=>!a.tratado);
+  el.style.display='';el.classList.toggle('tem',pend.length>0);
+  el.innerHTML=svg('sino',16)+'<span>'+(pend.length?pend.length+(pend.length===1?' alerta':' alertas'):'sem alertas')+'</span>';
+  el.title=pend.length?pend.map(a=>a.nome+': parado '+monDur(a.min)+' desde '+a.iniTxt).join('\n'):'Nenhum alerta de parado para análise hoje';
+  /* alerta novo desde a última olhada: avisa */
+  const chaves=pend.map(a=>a.chave);
+  if(ALT.vistos){const novos=pend.filter(a=>ALT.vistos.indexOf(a.chave)<0);if(novos.length)toast('Alerta: '+novos[0].nome+' parado há '+monDur(novos[0].min))}
+  ALT.vistos=chaves;
+}
+async function rodaMonitor(){
+  if(!SESSAO||!EU||document.hidden)return;
+  const hj=hojeBR();
+  try{await Promise.all([carregaPosicoes(MOD==='aovivo'?(FA.dia||hj):hj),ALT.estado?null:carregaAlertas(),
+    (MOD!=='aovivo'&&AVD.estado!=='sembanco'&&(AVD.pedido!==hj||Date.now()-AVD.quando>55000))?carregaAoVivo(hj):null])}
+  catch(e){if(e&&e.semSessao)return sessaoCaiu()}
+  pintaSino();try{pintaLado()}catch(e){}
+  if(MOD==='aovivo'&&!$('dlg').classList.contains('on')&&!ALT.abre&&!MONP.aberto)pintaMain();
+}
+setInterval(rodaMonitor,60000);
+setTimeout(rodaMonitor,5000);
+
 function mAoVivo(){
   /* sem Prospecção na categoria (r10): sem o filtro por missão e sem os cartões de prospecção */
   const SP=semProsAqui();if(SP&&FA.fr)FA.fr='';
@@ -1929,6 +2148,9 @@ function mAoVivo(){
   const dia=FA.dia||hojeBR(),ehHoje=dia===hojeBR();
   if(AVD.estado!=='sembanco'&&!AVD.lendo&&(AVD.pedido!==dia||Date.now()-AVD.quando>25000))carregaAoVivo(dia);
   const todos=avEventos(dia);
+  if(AVP.estado!=='sembanco'&&!AVP.lendo&&(AVP.dia!==dia||Date.now()-AVP.quando>55000))carregaPosicoes(dia).then(()=>{pintaMainSe('aovivo');pintaSino()}).catch(e=>{if(e&&e.semSessao)sessaoCaiu()});
+  if(!ALT.estado)carregaAlertas().then(()=>pintaMainSe('aovivo')).catch(()=>{});
+  const MON=avMonitor(dia);
   const devs=D.devs.filter(d=>d.ativo||todos.some(e=>e.dev===d.login));
   /* desenvolvedor escolhido no cartão: os números, a trilha e o mapa passam a ser só dele */
   const sel=devs.find(d=>d.login===FA.dev)||null;if(!sel)FA.dev='';
@@ -1950,7 +2172,8 @@ function mAoVivo(){
     devs.map(d=>{const n=todos.filter(e=>e.dev===d.login).length,p=pontas(d),on=ehHoje&&emAtiv(d);
       const st=!n||!p?'sem registro '+(ehHoje?'hoje':'neste dia'):ehHoje?(on?'em campo':'parado')+' · último há '+ha(agoraM-p[1]):'das '+hmTxt(p[0])+' às '+hmTxt(p[1]);
       return '<button class="avdev" data-avdev="'+esc(d.login)+'" aria-pressed="'+(sel===d)+'" style="--cd:'+corDev(d.login)+'" title="Ver só '+esc(d.nome)+'"><span class="nm">'+esc(d.nome)+'</span>'+
-       '<span class="qt">'+fmt(n)+'<small>'+(n===1?'registro':'registros')+'</small></span><span class="st"><i'+(on?' class="on"':'')+'></i>'+esc(st)+'</span></button>'}).join('')+'</div>';
+       '<span class="qt">'+fmt(n)+'<small>'+(n===1?'registro':'registros')+'</small></span><span class="st"><i'+(on?' class="on"':'')+'></i>'+esc(st)+'</span>'+
+       (ehHoje&&MON[d.login]&&MON[d.login].status.cor?'<span class="mst" style="--mc:'+COR_MON[MON[d.login].status.cor]+'"><i></i>'+esc(MON[d.login].status.txt)+'</span>':'')+'</button>'}).join('')+'</div>';
   const quer=l.filter(e=>e.quer).length,durs=l.map(e=>e.dur).filter(x=>x>0),dists=l.map(e=>e.km).filter(x=>isFinite(x)&&x>=0&&x<500);
   /* ---- os cartões de informação: em cada um, o número, de onde ele vem e o detalhe exato ---- */
   const pG=pontasDe(l);
@@ -1976,7 +2199,7 @@ function mAoVivo(){
      sel?kc(emAtiv(sel)?'g':'m',IC.devs,'Situação agora',emAtiv(sel)?'Em campo':'Parado',pG?'último registro às '+hmTxt(pG[1])+' · há '+ha(agoraM-pG[1]):'sem registro hoje'):
      kc('g',IC.devs,'Em campo agora',emCampo+'<small>de '+devs.length+'</small>',
        (noCampo.length?'<strong>Em campo:</strong> '+lista(noCampo)+'<br>':'')+(fora.length?'<strong>Sem registro na última hora:</strong> '+lista(fora):'todos com registro na última hora')))+
-    kc(parada?'m':'','<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>','Maior parada',parada?ha(parada.min):'—',
+    kc(parada?'m':'','<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>','Maior intervalo sem registro',parada?ha(parada.min):'—',
       parada?(sel?'':'<strong>'+esc(parada.dev.nome)+'</strong> · ')+'das '+hmTxt(parada.de)+' às '+hmTxt(parada.ate)+', sem registro':'nenhum intervalo de 1 hora ou mais entre registros')+
     (FA.fr==='pesq'||SPx?'':kc('v','<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>','Querem se cadastrar',fmt(quer),
       nPros?'de <strong>'+fmt(nPros)+'</strong> '+(nPros===1?'visita':'visitas')+' de prospecção ('+Math.round(quer/nPros*100)+'%)':'nenhuma visita de prospecção '+quando))+
@@ -1993,12 +2216,13 @@ function mAoVivo(){
     let blocos='',ant=null;
     vs.forEach((e,i)=>{
       if(ant!=null&&e.j[0]-ant>=60){const meio=(ant+e.j[0])/2,par=e.j[0]-ant;
-        blocos+='<span class="par" style="left:'+pos(meio)+'%">parado '+Math.floor(par/60)+'h'+String(par%60).padStart(2,'0')+'</span>'}
+        blocos+='<span class="par" style="left:'+pos(meio)+'%">sem registro '+Math.floor(par/60)+'h'+String(par%60).padStart(2,'0')+'</span>'}
       const ult=ehHoje&&i===vs.length-1;
       blocos+='<span class="bl'+(e.fr==='pesq'?' pq':'')+(ult?' ult':'')+'" data-fr="'+e.fr+'" data-id="'+esc(e.id)+'" data-pid="'+esc(e.pid||'')+'" title="'+esc(avFrente(e)+' · '+e.nome+' · '+hmTxt(e.j[0])+'–'+hmTxt(e.j[1])+' · '+e.sit)+
         '" style="left:'+pos(e.j[0])+'%;width:'+Math.max(.6,pos(e.j[1])-pos(e.j[0]))+'%;background:'+e.cor+';color:'+e.cor+'"></span>';
       ant=Math.max(ant||0,e.j[1]);
     });
+    ((MON[d.login]||{}).alertas||[]).forEach(a=>{blocos+='<span class="alp" title="'+esc('Parado '+monDur(a.min)+' · das '+monTxt(a.ini)+' às '+monTxt(a.fim))+'" style="left:'+pos(a.ini)+'%;width:'+Math.max(.6,pos(a.fim)-pos(a.ini))+'%"></span>'});
     if(ehHoje&&agoraM>h0&&agoraM<h1)blocos+='<span class="agora" style="left:'+pos(agoraM)+'%"></span>';
     const ult=vs.length?vs[vs.length-1].j[1]:null,np=vs.filter(e=>e.fr==='pros').length,nq=vs.length-np;
     const sub=vs.length?hmTxt(vs[0].j[0])+' às '+hmTxt(ult)+(ehHoje?' · há '+Math.max(0,agoraM-ult)+' min':''):'sem registro '+(ehHoje?'hoje':'neste dia');
@@ -2010,7 +2234,7 @@ function mAoVivo(){
      avSelo()+(SP?'':'<div class="avfr" role="group" aria-label="Missão">'+chip('','Todas as missões')+chip('pros','Prospecção')+chip('pesq','Pesquisa')+'</div>')+
      '<div class="diasel"><button class="bt peq" id="avant" aria-label="Dia anterior">←</button><b style="min-width:92px;text-align:center">'+(ehHoje?'Hoje':esc(dia))+'</b>'+
      '<button class="bt peq" id="avprox" aria-label="Próximo dia"'+(ehHoje?' disabled':'')+'>→</button></div>')+
-   '<div class="corpo">'+cartoes+infos+
+   '<div class="corpo">'+cartoes+infos+cartaoAlertas(dia,MON)+
    '<div class="av"><div class="trilha"><div class="eixo">'+marcas.join('')+'</div>'+(faixas||'<div class="vazio" style="color:#8E8E96">Nenhum desenvolvedor ativo.</div>')+
     '<div class="legav">'+(FA.fr==='pesq'||SPx?'':'<b>Prospecção</b>'+Object.keys(COR_SIT).map(k=>'<span><i style="background:'+COR_SIT[k]+'"></i>'+k+'</span>').join(''))+'</div>'+
     '<div class="legav">'+(FA.fr==='pros'?'':'<b>'+(SPx?esc(NPQ):'Pesquisa')+'</b>'+Object.keys(COR_PQ).map(k=>'<span><i class="pq" style="background:'+COR_PQ[k]+'"></i>'+AV_PQ_NOME[k].replace(/^Pesquisa:? /,'')+'</span>').join(''))+
@@ -2027,6 +2251,7 @@ liga.aovivo=()=>{
   /* clicar de novo no cartão do desenvolvedor escolhido volta para todos */
   document.querySelectorAll('[data-avdev]').forEach(b=>b.onclick=()=>{FA.dev=FA.dev===b.dataset.avdev?'':b.dataset.avdev;pintaMain()});
   document.querySelectorAll('.pista .bl').forEach(b=>b.onclick=()=>b.dataset.fr==='pesq'?avAbrePq(b.dataset.pid,b.dataset.id):abreFicha(b.dataset.id));
+  ligaAlertas();
   desenhaAvMapa();
 };
 /* O trajeto de cada desenvolvedor: uma linha na cor dele ligando as paradas na ordem em que
@@ -2055,6 +2280,9 @@ function desenhaAvMapa(){
       mk.bindTooltip('<b>'+esc(d.nome)+'</b> · parada '+(i+1)+' · '+esc(e.hora||'')+'<br>'+esc(avFrente(e))+': '+esc(e.nome)+'<br>'+esc(e.sit));
       mk.on('click',()=>e.fr==='pesq'?avAbrePq(e.pid,e.id):abreFicha(e.id));mk.addTo(avMapa)});
   });
+  if(ehHoje){const MON=avMonitor(dia);Object.keys(MON).forEach(l=>{if(FA.dev&&l!==FA.dev)return;const r=MON[l],u=r.pontos[r.pontos.length-1];if(!u)return;
+    const d=D.devs.find(x=>x.login===l)||{nome:l};pts.push([u.lat,u.lon]);
+    L.circleMarker([u.lat,u.lon],{radius:9,color:'#fff',weight:3,fillColor:COR_MON[r.status.cor]||'#9CA3AF',fillOpacity:1}).bindTooltip('<b>'+esc(d.nome)+'</b> · posição às '+monTxt(u.t)+'<br>'+esc(r.status.txt)).addTo(avMapa)})}
   if(leg.length){const C=L.control({position:'bottomleft'});
     C.onAdd=()=>{const dv=L.DomUtil.create('div','avleg');dv.innerHTML=leg.join('')+(semProsAqui()?'':'<span class="f"><b class="bo"></b>prospecção <b class="qd"></b>pesquisa</span>');return dv};C.addTo(avMapa)}
   if(guarda&&AVV.n===pts.length)avMapa.setView(guarda[0],guarda[1],{animate:false});

@@ -98,6 +98,8 @@ header .ic:disabled{opacity:.6}
  border-bottom:1px solid rgba(0,0,0,.06)}
 .fx.msg{background:#FDE7EB}
 .fx.and{background:var(--wa-bg)}
+.fx.nv{background:#E6F0FF}.fx .mini.ic.nv{background:#1E5FC4;color:#fff}.fx.nv .ver{color:#1E5FC4}
+.fx.par{background:#FFF3D6}.fx .mini.ic.par{background:#B45309;color:#fff}
 .fx .mini{width:38px;height:38px;border-radius:9px;flex:0 0 auto;overflow:hidden;
  display:flex;align-items:center;justify-content:center;background:#fff}
 .fx .mini img{width:100%;height:100%;object-fit:cover}
@@ -664,7 +666,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.1.0';
+const VERSAO='3.2.0';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -1449,7 +1451,7 @@ function abreEntrada(){
   pintaLogin();
 }
 function entraNoApp(){
-  DESBLOQ=true;pintaAmbiente();pintaCatsel();
+  DESBLOQ=true;pintaAmbiente();pintaCatsel();setTimeout(()=>{posColhe(true);posEnvia()},1500);
   $('login').classList.remove('on');
   fDia=diaSugerido();tela('inicio');
   sincroniza(true);
@@ -1722,6 +1724,137 @@ setInterval(()=>{if(!DESBLOQ)return;if(pendentes().length||pqPend().length)envia
 /* procura mensagens novas de minuto em minuto com o app aberto */
 /* enquanto o app está aberto, procura novidade a cada 25 segundos */
 setInterval(()=>{if(DESBLOQ&&!document.hidden)sincroniza(true)},25000);
+
+/* ---------------- monitor do Ao vivo: paradas e situação (a MESMA conta no app e no portal) ----------------
+   pontos: [{t (minutos do dia), lat, lon}] em ordem; ativ: [[início, fim]] dos atendimentos registrados, em minutos;
+   cfg: os parâmetros da categoria (config.monitor); o: {semana (0 = domingo), agora (minutos; só para hoje)}.
+   Parado = no mesmo lugar (dentro do raio) e sem registrar atendimento. Sem posição por mais de "sem sinal"
+   não é parada: é sem sinal. O almoço (até almocoMin, dentro da janela do almoço) é descontado uma vez por dia. */
+const MON_PADRAO={paradoMin:60,atencaoMin:30,raioM:300,inicio:'08:00',fim:'18:00',dias:[1,2,3,4,5],almocoMin:72,almocoDe:'11:00',almocoAte:'14:30',semSinalMin:15,intervaloMin:5};
+const monCfg=c=>Object.assign({},MON_PADRAO,c||{});
+const monH=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m?(+m[1])*60+(+m[2]):null};
+const monTxt=m=>{m=Math.max(0,Math.round(m));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const monDur=m=>{m=Math.max(0,Math.round(m));return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+function monKm(a,b){const p=Math.PI/180,dl=(b.lat-a.lat)*p,dn=(b.lon-a.lon)*p,x=Math.sin(dl/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin(dn/2)**2;return 2*6371*Math.asin(Math.sqrt(x))}
+function monParadas(pontos,ativ,cfg,o){
+  cfg=monCfg(cfg);o=o||{};
+  const w0=monH(cfg.inicio),w1=monH(cfg.fim),diaOk=(cfg.dias||[]).indexOf(o.semana)>=0,hoje=o.agora!=null;
+  const pts=(pontos||[]).filter(p=>p.t>=w0&&p.t<=w1&&isFinite(p.lat)&&isFinite(p.lon)).sort((a,b)=>a.t-b.t);
+  /* 1. os grupos de posições no mesmo lugar, quebrando quando a pessoa sai do raio ou fica sem sinal */
+  const grupos=[];let g=null;
+  pts.forEach((p,i)=>{
+    const ant=pts[i-1];
+    if(g&&ant&&p.t-ant.t>cfg.semSinalMin){g.fim=ant.t;grupos.push(g);g=null}
+    if(g&&monKm(g.ancora,p)*1000>cfg.raioM){g.fim=p.t;grupos.push(g);g=null}
+    if(!g)g={ini:p.t,ancora:p,ult:p};else g.ult=p;
+  });
+  let ultimo=pts.length?pts[pts.length-1].t:null;
+  if(g){const aberto=hoje&&o.agora-g.ult.t<=cfg.semSinalMin&&o.agora<=w1;g.fim=aberto?Math.min(o.agora,w1):g.ult.t;g.aberta=aberto;grupos.push(g)}
+  /* 2. dentro de cada grupo, os trechos sem atendimento registrado */
+  const at=(ativ||[]).filter(a=>a&&a[1]!=null).map(a=>[a[0]==null?a[1]:Math.min(a[0],a[1]),a[1]]).sort((a,b)=>a[0]-b[0]);
+  let trechos=[];
+  grupos.forEach(gr=>{
+    let cur=gr.ini;
+    at.forEach(a=>{if(a[1]<=cur||a[0]>=gr.fim)return;if(a[0]>cur)trechos.push({ini:cur,fim:a[0],g:gr,aberta:false});cur=Math.max(cur,a[1])});
+    if(gr.fim>cur)trechos.push({ini:cur,fim:gr.fim,g:gr,aberta:!!gr.aberta});
+  });
+  trechos=trechos.map(t=>({ini:t.ini,fim:t.fim,min:t.fim-t.ini,lat:t.g.ancora.lat,lon:t.g.ancora.lon,aberta:t.aberta,desconto:0,almoco:false}));
+  /* 3. o almoço: o maior trecho que encosta na janela do almoço ganha o desconto, uma vez no dia */
+  const a0=monH(cfg.almocoDe),a1=monH(cfg.almocoAte);
+  const cand=trechos.filter(t=>t.fim>a0&&t.ini<a1&&t.min>=10).sort((a,b)=>b.min-a.min)[0];
+  if(cand){cand.desconto=Math.min(cfg.almocoMin,cand.min);cand.almoco=true}
+  trechos.forEach(t=>{t.efetivo=t.min-t.desconto;t.alerta=diaOk&&t.efetivo>=cfg.paradoMin;t.atencao=diaOk&&!t.alerta&&t.efetivo>=cfg.atencaoMin});
+  /* 4. a situação agora (só para hoje) */
+  let st={cor:'cinza',txt:'sem posição hoje'};
+  if(!hoje)st={cor:'',txt:''};
+  else if(!diaOk||o.agora<w0||o.agora>w1)st={cor:'fora',txt:'fora do horário de acompanhamento'};
+  else if(ultimo==null)st={cor:'cinza',txt:'sem posição hoje'};
+  else if(o.agora-ultimo>cfg.semSinalMin)st={cor:'cinza',txt:'sem sinal há '+monDur(o.agora-ultimo)};
+  else{
+    const ab=trechos.filter(t=>t.aberta).pop();
+    if(!ab)st={cor:'verde',txt:'em movimento ou em atendimento'};
+    else if(ab.almoco&&ab.min<=cfg.almocoMin)st={cor:'azul',txt:'parado há '+monDur(ab.min)+' · pode ser o almoço'};
+    else if(ab.alerta)st={cor:'vermelho',txt:'parado há '+monDur(ab.min)+(ab.desconto?' (fora o almoço, '+monDur(ab.efetivo)+')':'')};
+    else if(ab.atencao)st={cor:'amarelo',txt:'parado há '+monDur(ab.min)+(ab.desconto?' (fora o almoço, '+monDur(ab.efetivo)+')':'')};
+    else st={cor:'verde',txt:ab.min>=5?'no mesmo lugar há '+monDur(ab.min):'em movimento ou em atendimento'};
+  }
+  return {paradas:trechos,alertas:trechos.filter(t=>t.alerta),status:st,ultimo};
+}
+
+/* ---------------- posição a cada 5 minutos e aviso de parado (r11) ----------------
+   Só com o app aberto, só nos dias e horários de acompanhamento da categoria (padrão: seg a sex, 8h às 18h).
+   As posições ficam numa fila no aparelho e sobem quando há sinal. O aviso de parado usa a mesma conta do portal. */
+let posSemServidor=false,posEnviando=false,posUlt=0,NOVA_VERSAO='';
+const monAgora=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
+const diaLocal=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+function posDentro(){const c=monCfg(catCfg().monitor),m=monAgora();return (c.dias||[]).indexOf(new Date().getDay())>=0&&m>=monH(c.inicio)&&m<=monH(c.fim)}
+function posHoje(){const dia=diaLocal();if(!S.posHoje||S.posHoje.dia!==dia)S.posHoje={dia,pts:[],avisados:[]};return S.posHoje}
+function posColhe(forca){
+  if(!DESBLOQ||document.hidden||!navigator.geolocation||!posDentro())return;
+  const c=monCfg(catCfg().monitor);
+  if(!forca&&Date.now()-posUlt<(c.intervaloMin*60000-20000))return;
+  posUlt=Date.now();
+  if(!S.posAvisou){S.posAvisou=true;
+    anota('gps','Localização durante a jornada','O Rota Dev registra a sua localização a cada '+c.intervaloMin+' minutos enquanto o app está aberto, nos dias e horários de trabalho ('+c.inicio+' às '+c.fim+'), para o Ao vivo da sua equipe.')}
+  navigator.geolocation.getCurrentPosition(p=>{
+    const d=new Date(),lat=+p.coords.latitude.toFixed(6),lon=+p.coords.longitude.toFixed(6);
+    S.posFila=(S.posFila||[]).concat([{em:d.toISOString(),lat,lon,acc:Math.round(p.coords.accuracy||0)}]).slice(-500);
+    const h=posHoje();h.pts.push([+(d.getHours()*60+d.getMinutes()+d.getSeconds()/60).toFixed(2),lat,lon]);if(h.pts.length>300)h.pts.splice(0,h.pts.length-300);
+    save();posEnvia();posConfere();
+  },()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+}
+function posEnvia(){
+  if(posSemServidor||posEnviando||!navigator.onLine||!SESSAO)return;
+  const l=(S.posFila||[]).slice(0,500);if(!l.length)return;
+  posEnviando=true;
+  rpc('posicoes_gravar',{p_pontos:l},false,true)
+   .then(()=>{S.posFila=(S.posFila||[]).slice(l.length);save()})
+   .catch(e=>{if(/posicoes_gravar|PGRST202|404/i.test(String(e&&e.message||'')))posSemServidor=true})
+   .finally(()=>{posEnviando=false});
+}
+/* os atendimentos registrados hoje no aparelho: [início, fim] em minutos */
+function posAtiv(){
+  const out=[],hoje=new Date().toDateString(),hj=agora().data,mm=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?(+m[1])*60+(+m[2]):null};
+  Object.values((S.pesq&&S.pesq.rs)||{}).forEach(m=>Object.values(m||{}).forEach(g=>{
+    if(!g||!g.quando)return;const d=new Date(g.quando);if(d.toDateString()!==hoje)return;
+    const f=d.getHours()*60+d.getMinutes();out.push([f-Math.max(1,Math.round((g.duracao_seg||360)/60)),f])}));
+  Object.values(S.vis||{}).forEach(v=>{if(!v||v.data!==hj)return;const f=mm(v.hora);if(f!=null)out.push([mm(v.inicioHora)||f-6,f])});
+  return out;
+}
+let PARADO=null;
+function posConfere(){
+  const h=posHoje(),c=monCfg(catCfg().monitor);
+  const r=monParadas(h.pts.map(p=>({t:p[0],lat:p[1],lon:p[2]})),posAtiv(),c,{semana:new Date().getDay(),agora:monAgora()});
+  const ab=r.alertas.filter(a=>a.aberta).pop();
+  PARADO=ab||null;
+  if(ab){const k=monTxt(ab.ini);
+    if(h.avisados.indexOf(k)<0){h.avisados.push(k);save();
+      anota('parado','Você está parado há '+monDur(ab.min),'Sem atendimento registrado desde '+monTxt(ab.ini)+'. Se estiver tudo certo, registre o atendimento ou siga para o próximo cliente.');
+      try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+      toast('Você está parado há '+monDur(ab.min))}}
+  pintaFaixas();
+}
+/* a versão nova do app: o arquivo versao.json, publicado junto com o app */
+function posVersao(){
+  if(!navigator.onLine)return;
+  fetch('versao.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+    const v=j&&j.versao?String(j.versao):'';
+    const maior=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
+    const nova=v&&maior(v,VERSAO)?v:'';
+    if(nova!==NOVA_VERSAO){NOVA_VERSAO=nova;pintaFaixas()}
+  }).catch(()=>{});
+}
+function atualizaApp(){
+  toast('Atualizando…');
+  const fim=()=>location.reload();
+  try{navigator.serviceWorker.getRegistration().then(r=>r?r.update().then(fim,fim):fim(),fim)}catch(e){fim()}
+}
+setInterval(()=>{posColhe(false);posEnvia();if(DESBLOQ)posConfere()},60000);
+setInterval(posVersao,10*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){posColhe(false);posVersao()}});
+window.addEventListener('online',()=>{posEnvia();posVersao()});
+setTimeout(()=>{posVersao();posColhe(true)},4000);
+
 
 /* ---------------- estrutura da tela ---------------- */
 const TITULOS={inicio:'Meu dia',visitas:'Visitas',clientes:'Pontos do roteiro',resultados:'Indicadores',
@@ -2014,6 +2147,10 @@ function pintaFaixas(){
       '<button class="x" onclick="event.stopPropagation();dispensaMsg()" '+
         'aria-label="Dispensar">&times;</button></div>';
   }
+  if(NOVA_VERSAO)h='<div class="fx nv" onclick="atualizaApp()"><span class="mini ic nv">'+svg('sinc',2)+'</span>'+
+    '<div class="tx"><b>Nova versão disponível</b><span>Toque para atualizar o app ('+esc(NOVA_VERSAO)+')</span></div><span class="ver">Atualizar</span></div>'+h;
+  if(PARADO&&tela_!=='pesqform'&&tela_!=='form')h+='<div class="fx par" onclick="tela(\'avisos\')"><span class="mini ic par">'+svg('relogio',2)+'</span>'+
+    '<div class="tx"><b>Parado há '+esc(monDur(PARADO.min))+'</b><span>Sem atendimento registrado desde '+esc(monTxt(PARADO.ini))+'</span></div></div>';
   if(S.andamento&&tela_!=='plano'&&tela_!=='form'){
     const c=BASE.filter(x=>x.cnpj===S.andamento.cnpj)[0];
     if(c)h+='<div class="fx and" onclick="retomaAndamento()">'+
