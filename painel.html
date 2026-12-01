@@ -549,7 +549,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.2.0';
+const VERSAO='2.2.1';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -1919,6 +1919,9 @@ async function avAbrePq(pid,cod){
   abrePq(cod);
 }
 function mAoVivo(){
+  /* sem Prospecção na categoria (r10): sem o filtro por missão e sem os cartões de prospecção */
+  const SP=semProsAqui();if(SP&&FA.fr)FA.fr='';
+  const NPQ=(catCfg().nomePesquisa)||'Pesquisa';
   if(!D.carregou.visitas)return cab('Ao vivo','Carregando…')+'<div class="corpo"><div class="carregando">Buscando as visitas</div></div>';
   const dia=FA.dia||hojeBR(),ehHoje=dia===hojeBR();
   if(AVD.estado!=='sembanco'&&!AVD.lendo&&(AVD.pedido!==dia||Date.now()-AVD.quando>25000))carregaAoVivo(dia);
@@ -1926,7 +1929,7 @@ function mAoVivo(){
   const devs=D.devs.filter(d=>d.ativo||todos.some(e=>e.dev===d.login));
   /* desenvolvedor escolhido no cartão: os números, a trilha e o mapa passam a ser só dele */
   const sel=devs.find(d=>d.login===FA.dev)||null;if(!sel)FA.dev='';
-  const l=sel?todos.filter(e=>e.dev===sel.login):todos,nPros=l.filter(e=>e.fr==='pros').length,nPesq=l.length-nPros;
+  const l=sel?todos.filter(e=>e.dev===sel.login):todos,nPros=l.filter(e=>e.fr==='pros').length,nPesq=l.length-nPros,SPx=SP&&!nPros;
   let h0=7*60,h1=19*60;l.forEach(e=>{if(e.j){h0=Math.min(h0,Math.floor(e.j[0]/60)*60);h1=Math.max(h1,Math.ceil(e.j[1]/60)*60)}});
   const pos=m=>(m-h0)/(h1-h0)*100;
   const agora=new Date(),agoraM=agora.getHours()*60+agora.getMinutes();
@@ -1961,10 +1964,10 @@ function mAoVivo(){
   /* longe do endereço: mais de 300 m, o mesmo corte do módulo Desempenho */
   const longe=l.filter(e=>isFinite(e.km)&&e.km>0.3&&e.km<500).length,semGps=l.filter(e=>!e.gps).length;
   const quando=ehHoje?'hoje':'neste dia';
-  const nInf=FA.fr?6:7;
+  const nInf=SPx?6:FA.fr?6:7;
   const infos='<div class="avks'+(nInf%2?' impar':'')+'" style="--n:'+nInf+';--m:'+Math.ceil(nInf/2)+'">'+
     kc('',IC.visitas,'Registros '+(ehHoje?'hoje':'no dia')+(sel?' · '+esc(sel.nome):''),fmt(l.length),
-      (FA.fr?'':'<strong>'+fmt(nPros)+'</strong> de prospecção · <strong>'+fmt(nPesq)+'</strong> de pesquisa<br>')+
+      (FA.fr||SPx?'':'<strong>'+fmt(nPros)+'</strong> de prospecção · <strong>'+fmt(nPesq)+'</strong> de pesquisa<br>')+
       (pG?'primeiro às '+hmTxt(pG[0])+' · último às '+hmTxt(pG[1]):'nenhum registro '+quando))+
     (!ehHoje?kc('',IC.conc,'Jornada do dia',pG?hmTxt(pG[0])+' – '+hmTxt(pG[1]):'—',pG?ha(pG[1]-pG[0])+' entre o primeiro e o último registro':'sem registro neste dia'):
      sel?kc(emAtiv(sel)?'g':'m',IC.devs,'Situação agora',emAtiv(sel)?'Em campo':'Parado',pG?'último registro às '+hmTxt(pG[1])+' · há '+ha(agoraM-pG[1]):'sem registro hoje'):
@@ -1972,10 +1975,10 @@ function mAoVivo(){
        (noCampo.length?'<strong>Em campo:</strong> '+lista(noCampo)+'<br>':'')+(fora.length?'<strong>Sem registro na última hora:</strong> '+lista(fora):'todos com registro na última hora')))+
     kc(parada?'m':'','<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>','Maior parada',parada?ha(parada.min):'—',
       parada?(sel?'':'<strong>'+esc(parada.dev.nome)+'</strong> · ')+'das '+hmTxt(parada.de)+' às '+hmTxt(parada.ate)+', sem registro':'nenhum intervalo de 1 hora ou mais entre registros')+
-    (FA.fr==='pesq'?'':kc('v','<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>','Querem se cadastrar',fmt(quer),
+    (FA.fr==='pesq'||SPx?'':kc('v','<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>','Querem se cadastrar',fmt(quer),
       nPros?'de <strong>'+fmt(nPros)+'</strong> '+(nPros===1?'visita':'visitas')+' de prospecção ('+Math.round(quer/nPros*100)+'%)':'nenhuma visita de prospecção '+quando))+
-    (FA.fr==='pros'?'':kc('a',IC.pesquisa,'Pesquisa: conversas',fmt(pqOk),
-      nPesq?'de <strong>'+fmt(nPesq)+'</strong> '+(nPesq===1?'registro':'registros')+' de pesquisa<br>'+fmt(pqVoltar)+' para voltar depois · '+fmt(pqNao)+' sem contato':'nenhum registro de pesquisa '+quando))+
+    (FA.fr==='pros'?'':kc('a',IC.pesquisa,(SPx?esc(NPQ):'Pesquisa')+': conversas',fmt(pqOk),
+      nPesq?'de <strong>'+fmt(nPesq)+'</strong> '+(nPesq===1?'registro':'registros')+(SPx?'':' de pesquisa')+'<br>'+fmt(pqVoltar)+' para voltar depois · '+fmt(pqNao)+' sem contato':'nenhum registro de pesquisa '+quando))+
     kc('','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>','Duração mediana',durs.length?Math.round(med(durs))+'<small>min</small>':'—',
       durs.length?'da mais curta ('+Math.min(...durs)+' min) à mais longa ('+Math.max(...durs)+' min)<br>'+durs.length+' de '+l.length+' registros com duração':'nenhum registro com duração')+
     kc('a','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>','Distância do endereço',dists.length?fmtKm(med(dists)):'—',
@@ -1997,17 +2000,17 @@ function mAoVivo(){
     const ult=vs.length?vs[vs.length-1].j[1]:null,np=vs.filter(e=>e.fr==='pros').length,nq=vs.length-np;
     const sub=vs.length?hmTxt(vs[0].j[0])+' às '+hmTxt(ult)+(ehHoje?' · há '+Math.max(0,agoraM-ult)+' min':''):'sem registro '+(ehHoje?'hoje':'neste dia');
     return '<div class="faixa"><div class="qm"><b><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+corDev(d.login)+';margin-right:6px"></span>'+esc(d.nome)+'</b><small>'+esc(sub)+'</small></div>'+
-      '<div class="pista">'+blocos+'</div><div class="nn">'+vs.length+'<small>'+(np&&nq?np+' visitas · '+nq+' pesq.':nq?(nq===1?'pesquisa':'pesquisas'):(np===1?'visita':'visitas'))+'</small></div></div>';
+      '<div class="pista">'+blocos+'</div><div class="nn">'+vs.length+'<small>'+(np&&nq?np+' visitas · '+nq+' pesq.':nq?(nq===1?'pesquisa':'pesquisas'):(np===1?'visita':np?'visitas':'registros'))+'</small></div></div>';
   }).join('');
   const chip=(k,t)=>'<button class="bt peq" data-avfr="'+k+'" aria-pressed="'+(FA.fr===k)+'">'+t+'</button>';
   return cab('Ao vivo','A trilha do dia de '+esc(nomeCat())+', de todas as missões: cada registro no horário e no lugar em que aconteceu',
-     avSelo()+'<div class="avfr" role="group" aria-label="Missão">'+chip('','Todas as missões')+chip('pros','Prospecção')+chip('pesq','Pesquisa')+'</div>'+
+     avSelo()+(SP?'':'<div class="avfr" role="group" aria-label="Missão">'+chip('','Todas as missões')+chip('pros','Prospecção')+chip('pesq','Pesquisa')+'</div>')+
      '<div class="diasel"><button class="bt peq" id="avant" aria-label="Dia anterior">←</button><b style="min-width:92px;text-align:center">'+(ehHoje?'Hoje':esc(dia))+'</b>'+
      '<button class="bt peq" id="avprox" aria-label="Próximo dia"'+(ehHoje?' disabled':'')+'>→</button></div>')+
    '<div class="corpo">'+cartoes+infos+
    '<div class="av"><div class="trilha"><div class="eixo">'+marcas.join('')+'</div>'+(faixas||'<div class="vazio" style="color:#8E8E96">Nenhum desenvolvedor ativo.</div>')+
-    '<div class="legav">'+(FA.fr==='pesq'?'':'<b>Prospecção</b>'+Object.keys(COR_SIT).map(k=>'<span><i style="background:'+COR_SIT[k]+'"></i>'+k+'</span>').join(''))+'</div>'+
-    '<div class="legav">'+(FA.fr==='pros'?'':'<b>Pesquisa</b>'+Object.keys(COR_PQ).map(k=>'<span><i class="pq" style="background:'+COR_PQ[k]+'"></i>'+AV_PQ_NOME[k].replace(/^Pesquisa:? /,'')+'</span>').join(''))+
+    '<div class="legav">'+(FA.fr==='pesq'||SPx?'':'<b>Prospecção</b>'+Object.keys(COR_SIT).map(k=>'<span><i style="background:'+COR_SIT[k]+'"></i>'+k+'</span>').join(''))+'</div>'+
+    '<div class="legav">'+(FA.fr==='pros'?'':'<b>'+(SPx?esc(NPQ):'Pesquisa')+'</b>'+Object.keys(COR_PQ).map(k=>'<span><i class="pq" style="background:'+COR_PQ[k]+'"></i>'+AV_PQ_NOME[k].replace(/^Pesquisa:? /,'')+'</span>').join(''))+
      '<span style="color:#FBBF24">▭ intervalo de 1 hora ou mais sem registro</span></div></div>'+
    '<div id="avmapa"></div></div>'+
    (l.length?'':'<div class="info">Sem registros '+(ehHoje?'hoje ainda':'neste dia')+(FA.fr?' nesta missão':'')+(sel?' para '+esc(sel.nome):'')+'. A trilha se preenche sozinha a cada 30 segundos conforme o app envia.</div>')+'</div>';
@@ -2050,7 +2053,7 @@ function desenhaAvMapa(){
       mk.on('click',()=>e.fr==='pesq'?avAbrePq(e.pid,e.id):abreFicha(e.id));mk.addTo(avMapa)});
   });
   if(leg.length){const C=L.control({position:'bottomleft'});
-    C.onAdd=()=>{const dv=L.DomUtil.create('div','avleg');dv.innerHTML=leg.join('')+'<span class="f"><b class="bo"></b>prospecção <b class="qd"></b>pesquisa</span>';return dv};C.addTo(avMapa)}
+    C.onAdd=()=>{const dv=L.DomUtil.create('div','avleg');dv.innerHTML=leg.join('')+(semProsAqui()?'':'<span class="f"><b class="bo"></b>prospecção <b class="qd"></b>pesquisa</span>');return dv};C.addTo(avMapa)}
   if(guarda&&AVV.n===pts.length)avMapa.setView(guarda[0],guarda[1],{animate:false});
   else{AVV.mexeu=false;if(pts.length)avMapa.fitBounds(pts,{padding:[34,34],maxZoom:15});else avMapa.setView([-16.68,-49.26],10)}
   AVV.chave=chave;AVV.n=pts.length;
