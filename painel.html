@@ -521,6 +521,7 @@ body.teste .cab{top:0}
 .plista li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--linha);font-size:13px}.plista li>span:nth-child(2){flex:1;min-width:0}
 .plista small{display:block;color:var(--ink2);font-size:11.5px}.plista .n{width:22px;height:22px;border-radius:50%;background:var(--verm);color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;flex:none}
 @media(max-width:900px){.bres{grid-template-columns:repeat(3,1fr)}.pgrid{grid-template-columns:1fr}}
+.ajuda-acesso{margin:22px 0 0;padding:12px 14px;border-radius:10px;background:var(--azul-bg);color:#174f99;font-size:13.5px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -666,7 +667,9 @@ function telaEntrada(erro){
      (erro?'<div class="erro">'+esc(erro)+'</div>':'')+
      '<label for="em">E-mail</label><input id="em" type="email" autocomplete="username" value="'+esc(EMAIL_DIGITADO||localStorage.getItem(K_EMAIL)||'')+'">'+
      '<label for="se">Senha</label><input id="se" type="password" autocomplete="current-password">'+
-     '<button class="bt verm" id="bentra">Entrar</button></div>';
+     '<button class="bt verm" id="bentra">Entrar</button>'+
+     '<p class="ajuda-acesso"><b>Primeiro acesso ou esqueceu a senha?</b> Fale com a administração do portal, '+
+     'Jamile Palheta, para receber o e-mail de acesso e a senha provisória.</p></div>';
   $('bentra').onclick=entrar;$('se').onkeydown=e=>{if(e.key==='Enter')entrar()};
   ($('em').value?$('se'):$('em')).focus();
 }
