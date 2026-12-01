@@ -505,6 +505,22 @@ body.teste .cab{top:0}
 .carregando::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--linha);border-top-color:var(--verm);animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* bases e planejar atendimento */
+.bres{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0 10px}
+.bres>div{background:#F6F7F9;border-radius:10px;padding:10px 12px}.bres b{display:block;font-size:20px}.bres b.r{color:var(--verm-esc)}.bres span{font-size:12px;color:var(--ink2)}
+.bres~.aviso,.bres~.info{margin-top:8px}
+.sub2{color:var(--ink2);font-size:12.5px;margin:8px 0 0}
+.tab td small{display:block;color:var(--ink2);font-size:11.5px}
+.pdevs{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px}.pdevs label{display:flex;gap:6px;align-items:center;font-size:13.5px}.pdevs small{color:var(--ink2)}
+.ajustes label.pcx{flex-direction:row;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);padding-bottom:9px}.ajustes label.pcx input{width:auto}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:12px}
+.pmapa{border:1px solid var(--linha);border-radius:12px;background:#FAFBFC;height:420px}.pmapa svg{width:100%;height:100%;display:block}
+.plista{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;border:1px solid var(--linha);border-radius:12px}
+.plista li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--linha);font-size:13px}.plista li>span:nth-child(2){flex:1;min-width:0}
+.plista small{display:block;color:var(--ink2);font-size:11.5px}.plista .n{width:22px;height:22px;border-radius:50%;background:var(--verm);color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;flex:none}
+@media(max-width:900px){.bres{grid-template-columns:repeat(3,1fr)}.pgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -533,7 +549,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.1.0';
+const VERSAO='2.2.0';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -793,6 +809,8 @@ const IC={
  aovivo:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
  dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
  mapa:'<path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3z"/><path d="M9 3v15M15 6v15"/>',
+ atend:'<path d="M5 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M7 18h8a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h8"/>',
+ bases:'<path d="M4 4h16v16H4zM4 9h16M4 14h16M9 9v11"/>',
  planejar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h6"/>',
  visitas:'<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
  msgs:'<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
@@ -811,12 +829,14 @@ const svg=(k,w=18)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill=
 /* o terceiro valor: 1 = chega numa próxima fase (aparece com "em breve"); 'admin' = só o administrador geral vê */
 const MODULOS=[
   ['Operação',[['aovivo','Ao vivo',0],['visitas','Visitas',0],['msgs','Mensagens',0]]],
-  ['Planejamento',[['intel','Planejamento Inteligente',1],['bases','Bases de atendimento',1],['rotas','Rotas publicadas',1],['planejar','Planejar campo',0],['mapa','Mapa de oportunidade',0]]],
+  ['Planejamento',[['bases','Bases de atendimento',0],['atend','Planejar atendimento',0],['intel','Planejamento Inteligente',1],['rotas','Rotas publicadas',1],['planejar','Planejar campo',0],['mapa','Mapa de oportunidade',0]]],
   ['Gestão da categoria',[['pilares','Pilares e metas',1],['frentes','Missões',0],['formularios','Formulários',0],['pesquisa','Pesquisa',0],['devs','Equipe',0]]],
   ['Análise',[['dash','Dashboards',0],['desemp','Desempenho',0],['funil','Funil de conversão',0],['conc','Concorrência e horários',0],['simul','Simulador',0],['historico','Histórico de resultados',1]]],
   ['Administração',[['estrutura','Estrutura organizacional','admin'],['base','Base de dados do mapa','admin']]]
 ];
-const podeVer=k=>{let ok=true;MODULOS.forEach(([,it])=>it.forEach(([m,,t])=>{if(m===k&&t==='admin'&&!ehAdmin())ok=false}));return ok};
+/* sem Prospecção (r10: todas as categorias), o Planejar campo e o Mapa de oportunidade saem do menu */
+const semProsAqui=()=>CAT==='todas'?(CATS.length>0&&CATS.every(c=>(c.config||{}).semProspeccao)):!!catCfg().semProspeccao;
+const podeVer=k=>{if((k==='planejar'||k==='mapa')&&semProsAqui())return false;let ok=true;MODULOS.forEach(([,it])=>it.forEach(([m,,t])=>{if(m===k&&t==='admin'&&!ehAdmin())ok=false}));return ok};
 const BREVE={
   aovivo:['Ao vivo','A trilha do dia: uma faixa por desenvolvedor, das 8h às 18h, com cada visita no horário em que aconteceu e os intervalos parados à vista. Ao lado, o mapa dos check-ins pulsando.'],
   mapa:['Mapa de oportunidade','O mapa de hoje, Receita × base BAND, com camadas, cobertura e territórios das rotas, agora lendo a base da pasta privada.'],
@@ -870,7 +890,7 @@ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='r
 function pintaMain(){
   if(mostraMapa()){$('main').innerHTML='';return}
   if(CAT==='todas'&&SO_CATEGORIA[MOD]){$('main').innerHTML=mSoCategoria();liga.socat();return}
-  const f={visitas:mVisitas,msgs:mMsgs,devs:mDevs,base:mBase,dash:mDash,aovivo:mAoVivo,desemp:mDesemp,funil:mFunil,conc:mConc,pesquisa:mPesquisa,frentes:mFrentes,formularios:mFormularios,estrutura:mEstrutura}[MOD];
+  const f={visitas:mVisitas,msgs:mMsgs,devs:mDevs,base:mBase,dash:mDash,aovivo:mAoVivo,desemp:mDesemp,funil:mFunil,conc:mConc,pesquisa:mPesquisa,frentes:mFrentes,formularios:mFormularios,estrutura:mEstrutura,bases:mBases,atend:mPlanejar}[MOD];
   if(f){$('main').innerHTML=f();try{liga[MOD]&&liga[MOD]()}catch(e){console.error(e)}return}
   const b=BREVE[MOD]||BREVE.aovivo;
   $('main').innerHTML=cab(b[0],'Em construção')+'<div class="corpo"><div class="cartao"><div class="cc" style="padding:28px">'+
@@ -878,6 +898,367 @@ function pintaMain(){
     '<p style="margin:0;color:var(--ink2);line-height:1.6;max-width:70ch">'+esc(b[1])+'</p></div></div></div>';
 }
 const liga={};
+/* ============================================================================
+   BASES DE ATENDIMENTO E PLANEJAR ATENDIMENTO
+   O gestor baixa o modelo, preenche, importa a base do mês (fica guardada em rtm.bases),
+   e o portal monta a rota por proximidade, mostra a prévia e publica para o app como a
+   frente principal da categoria (uma missão com o formulário escolhido).
+   ============================================================================ */
+/* as colunas do modelo, na ordem da base de Digital */
+const BASE_COLS=['Cód. Cliente','BASE','Nome Fantasia','Razão Social','Parceria','Canal','Periodicidade','Dia Visita','CNPJ / CPF',
+  'Inscrição Estadual','Rota Atual','Segmentação Atual','Vendedor Atual','Telefone Vendedor Atual','Supervisão Atual','Supervisor Atual',
+  'Telefone Supervisor Atual','Gerência Comercial Atual','Telefone Cliente','Endereço','Complemento Endereço','CEP','Bairro','Cidade',
+  'Forma Pagamento','Data Cadastro','Latitude','Longitude','Digitalizado B2B'];
+const BASE_EX=['1003605','Bar Exemplo','Bar Exemplo','Fulano de Tal ME','Bronze','Bar','Semanal','Ter','12345678000190','','117','Mista',
+  'Nome do Vendedor','6299999999','Sv. G1.1','Nome do Supervisor','6298888888','Gc. G1','(62) 3333-3333','Rua 10','QD 1 LT 2','75380-000',
+  'Setor Centro','Trindade','A Prazo','30.03.2004','-16.652392','-49.489928','Sim'];
+/* para achar a coluna mesmo com acento, maiúscula ou espaço diferente */
+const normCol=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const BASE_CAMPO={'cod cliente':'cod','codigo cliente':'cod','codigo':'cod','nome fantasia':'nome','latitude':'lat','longitude':'lon',
+  'cidade':'cidade','bairro':'bairro','digitalizado b2b':'app','vendedor atual':'vendedor','telefone vendedor atual':'telVend',
+  'supervisao atual':'sv','gerencia comercial atual':'gc','rota atual':'rotaAtual'};
+/* os grupos da ficha "Informações do Cliente" (o que não estiver aqui vai para "Outras informações") */
+const FICHA_GRUPOS=[
+  ['Cadastro',['Nome Fantasia','Razão Social','CNPJ / CPF','Inscrição Estadual','Data Cadastro','Parceria','Canal','Segmentação Atual','Digitalizado B2B']],
+  ['Contato e endereço',['Telefone Cliente','Endereço','Complemento Endereço','Bairro','CEP','Cidade']],
+  ['Comercial',['Rota Atual','Periodicidade','Dia Visita','Forma Pagamento']],
+  ['Equipe de vendas',['Vendedor Atual','Telefone Vendedor Atual','Supervisão Atual','Supervisor Atual','Telefone Supervisor Atual','Gerência Comercial Atual']]];
+const FICHA_FORA=['latitude','longitude','base','cod cliente'];
+let XLSX_P=null;
+function carregaXlsx(){
+  if(window.XLSX)return Promise.resolve();
+  if(XLSX_P)return XLSX_P;
+  XLSX_P=new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=ok;s.onerror=()=>{XLSX_P=null;er(new Error('não consegui carregar o leitor de Excel (sem internet?)'))};document.head.appendChild(s)});
+  return XLSX_P;
+}
+function baixaModelo(){
+  carregaXlsx().then(()=>{
+    const ws=XLSX.utils.aoa_to_sheet([BASE_COLS,BASE_EX]);ws['!cols']=BASE_COLS.map(c=>({wch:Math.max(12,c.length+2)}));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Base');
+    const ajuda=XLSX.utils.aoa_to_sheet([['Como preencher'],['Uma linha por cliente. Não mude o nome das colunas.'],
+      ['Obrigatórias: Cód. Cliente, Nome Fantasia, Latitude e Longitude (com ponto ou vírgula, ex.: -16.652392).'],
+      ['Digitalizado B2B: Sim (tem o app) ou Não (cadastrar no app).'],
+      ['Telefone Vendedor Atual: com DDD (ex.: 6299999999). É o número do "Falar com o Consultor".'],
+      ['Apague a linha de exemplo antes de importar.']]);
+    ajuda['!cols']=[{wch:110}];XLSX.utils.book_append_sheet(wb,ajuda,'Como preencher');
+    XLSX.writeFile(wb,'Modelo_Base_de_Atendimento.xlsx');toast('Modelo baixado');
+  }).catch(e=>toast(e.message));
+}
+const numBR=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:null};
+/* lê o arquivo e transforma cada linha num cliente: os campos que o sistema usa + todas as colunas originais */
+async function leBase(arq){
+  await carregaXlsx();
+  const wb=XLSX.read(await arq.arrayBuffer(),{type:'array'});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const linhas=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+  const hi=linhas.findIndex(l=>l.some(c=>BASE_CAMPO[normCol(c)]==='cod'));
+  if(hi<0)throw new Error('não achei a coluna "Cód. Cliente". Use o modelo da base.');
+  const cab=linhas[hi].map(c=>String(c).trim()),idx={};
+  cab.forEach((c,i)=>{const k=BASE_CAMPO[normCol(c)];if(k&&idx[k]==null)idx[k]=i});
+  const falta=['cod','nome','lat','lon'].filter(k=>idx[k]==null);
+  if(falta.length)throw new Error('faltam as colunas: '+falta.map(k=>({cod:'Cód. Cliente',nome:'Nome Fantasia',lat:'Latitude',lon:'Longitude'}[k])).join(', ')+'. Use o modelo da base.');
+  const out=[];
+  linhas.slice(hi+1).forEach(l=>{
+    if(!l.some(c=>String(c).trim()))return;
+    const v=k=>idx[k]==null?'':String(l[idx[k]]==null?'':l[idx[k]]).trim();
+    const campos={};cab.forEach((c,i)=>{if(c)campos[c]=String(l[i]==null?'':l[i]).trim()});
+    out.push({cod:v('cod').replace(/\.0$/,''),nome:v('nome'),lat:numBR(v('lat')),lon:numBR(v('lon')),cidade:v('cidade'),bairro:v('bairro'),
+      app:/^s/i.test(v('app')),temApp:v('app')!=='',vendedor:v('vendedor'),telVend:v('telVend'),sv:v('sv'),gc:v('gc'),rotaAtual:v('rotaAtual'),campos});
+  });
+  return out;
+}
+function resumoBase(l){
+  const cods={},dup=[];l.forEach(c=>{if(cods[c.cod])dup.push(c.cod);cods[c.cod]=1});
+  const semCoord=l.filter(c=>c.lat==null||c.lon==null||Math.abs(c.lat)>90||Math.abs(c.lon)>180||(c.lat===0&&c.lon===0));
+  const codRuim=l.filter(c=>!/^[0-9A-Za-z._-]{1,20}$/.test(c.cod));
+  const cid={};l.forEach(c=>{cid[c.cidade||'—']=(cid[c.cidade||'—']||0)+1});
+  return {total:l.length,comApp:l.filter(c=>c.app).length,semApp:l.filter(c=>c.temApp&&!c.app).length,dup,semCoord,codRuim,
+    semWhats:l.filter(c=>!whatsDe(c.telVend)).length,cidades:Object.keys(cid).sort((a,b)=>cid[b]-cid[a]).map(k=>k+' ('+cid[k]+')')};
+}
+/* WhatsApp: 55 + DDD + 9 dígitos (o 9 entra quando o celular veio com 8) */
+function whatsDe(t){let d=String(t||'').replace(/\D/g,'');if(d.length>=12&&d.slice(0,2)==='55')d=d.slice(2);
+  if(d.length===10&&/[6-9]/.test(d[2]))d=d.slice(0,2)+'9'+d.slice(2);return d.length===11?'55'+d:''}
+function fichaDe(c){
+  const usados={},limpa=v=>{let t=String(v||'').replace(/\s+/g,' ').trim();const h=t.split(' ');
+    if(h.length%2===0&&h.slice(0,h.length/2).join(' ')===h.slice(h.length/2).join(' '))t=h.slice(0,h.length/2).join(' ');
+    const p=t.split(' / ');if(p.length>1&&p.every(x=>x===p[0]))t=p[0];return t};
+  const achar=nome=>{const n=normCol(nome);const k=Object.keys(c.campos).find(x=>normCol(x)===n);if(k)usados[k]=1;return k?limpa(c.campos[k]):''};
+  const grupos=FICHA_GRUPOS.map(([g,cols])=>[g,cols.map(col=>[col.replace(' Atual','').replace('Dia Visita','Dia de visita do vendedor').replace('Data Cadastro','Data de cadastro'),achar(col)])]);
+  const outras=Object.keys(c.campos).filter(k=>!usados[k]&&FICHA_FORA.indexOf(normCol(k))<0&&String(c.campos[k]).trim()).map(k=>[k,limpa(c.campos[k])]);
+  if(outras.length)grupos.push(['Outras informações',outras]);
+  return {grupos,whatsConsultor:whatsDe(c.telVend)};
+}
+/* ---------------- Bases de atendimento ---------------- */
+const BAS={lista:[],estado:'',erro:'',nova:null,lendo:false,salvando:false};
+function carregaBases(){
+  return rpc('bases').then(j=>{BAS.lista=j.bases||[];BAS.estado='ok'}).catch(e=>{if(e.semSessao)throw e;BAS.estado='erro';BAS.erro=e.message});
+}
+const mesBR=m=>m?m.slice(5,7)+'/'+m.slice(0,4):'';
+function mesPadrao(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function mBases(){
+  if(!BAS.estado){carregaBases().then(()=>pintaMainSe('bases')).catch(e=>{if(e.semSessao)sessaoCaiu()});return cab('Bases de atendimento','Carregando…')+'<div class="corpo"><div class="carregando">Buscando as bases</div></div>'}
+  const n=BAS.nova,r=n&&n.resumo;
+  const aviso=BAS.estado==='erro'?'<div class="aviso">'+(/Could not find the function|PGRST202/i.test(BAS.erro)?'Falta rodar o arquivo <b>r10</b> no banco.':esc(BAS.erro))+'</div>':'';
+  const geral=CAT==='todas';
+  return cab('Bases de atendimento',geral?'As bases de todas as categorias':'A base de clientes de '+esc(nomeCat())+' para planejar o mês',
+      '<button class="bt" id="bmodelo">Baixar modelo da base</button>')+'<div class="corpo">'+aviso+
+    (geral?'':'<div class="cartao"><div class="tt"><h2>Importar a base do mês</h2><span>Excel ou CSV no formato do modelo</span></div><div class="cc">'+
+      '<div class="ajustes"><label>Mês de referência<input type="month" id="bmes" value="'+esc((n&&n.mes)||mesPadrao())+'"></label>'+
+      '<label style="flex:1;min-width:260px">Nome da base<input id="bnome" maxlength="120" style="width:100%" value="'+esc((n&&n.nome)||'')+'" placeholder="ex.: Base '+esc(nomeCat())+' dezembro"></label>'+
+      '<label>Arquivo<input type="file" id="barq" accept=".xlsx,.xls,.csv"></label></div>'+
+      (BAS.lendo?'<div class="carregando" style="margin-top:12px">Lendo o arquivo</div>':'')+
+      (r?'<div class="bres">'+
+        '<div><b>'+fmt(r.total)+'</b><span>clientes</span></div><div><b>'+fmt(r.comApp)+'</b><span>com app</span></div>'+
+        '<div><b>'+fmt(r.semApp)+'</b><span>sem app</span></div><div><b class="'+(r.semCoord.length?'r':'')+'">'+fmt(r.semCoord.length)+'</b><span>sem coordenada</span></div>'+
+        '<div><b class="'+(r.dup.length?'r':'')+'">'+fmt(r.dup.length)+'</b><span>duplicados</span></div><div><b>'+fmt(r.semWhats)+'</b><span>sem WhatsApp do vendedor</span></div></div>'+
+        (r.dup.length?'<div class="aviso">Códigos repetidos: '+esc(r.dup.slice(0,8).join(', '))+(r.dup.length>8?'…':'')+'. Corrija o arquivo: a base não pode ter cliente repetido.</div>':'')+
+        (r.codRuim.length?'<div class="aviso">'+r.codRuim.length+' cliente(s) com código inválido (só letras, números, ponto e traço, até 20).</div>':'')+
+        (r.semCoord.length?'<div class="info">'+r.semCoord.length+' cliente(s) sem latitude e longitude válidas: ficam fora da rota até a coordenada ser corrigida ('+esc(r.semCoord.slice(0,5).map(c=>c.cod).join(', '))+(r.semCoord.length>5?'…':'')+').</div>':'')+
+        '<p class="sub2">Cidades: '+esc(r.cidades.slice(0,6).join(', '))+(r.cidades.length>6?'…':'')+'</p>'+
+        '<div style="overflow-x:auto;margin-top:10px"><table class="tab"><thead><tr><th>Código</th><th>Nome</th><th>Bairro</th><th>Cidade</th><th>App</th><th>Vendedor</th></tr></thead><tbody>'+
+          n.linhas.slice(0,8).map(c=>'<tr><td>'+esc(c.cod)+'</td><td>'+esc(c.nome)+'</td><td>'+esc(c.bairro)+'</td><td>'+esc(c.cidade)+'</td><td>'+(c.app?'Sim':'Não')+'</td><td>'+esc(c.vendedor)+'</td></tr>').join('')+
+        '</tbody></table></div>'+
+        '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="bt verm" id="bsalva"'+(r.dup.length||r.codRuim.length||BAS.salvando?' disabled':'')+'>'+(BAS.salvando?'Salvando…':'Salvar base de '+esc(mesBR(n.mes)))+'</button>'+
+        '<button class="bt" id="bdescarta">Descartar</button></div></div>':'')+
+      '</div></div>')+
+    '<div class="cartao"><div class="tt"><h2>Bases importadas</h2><span>importar de novo o mesmo mês substitui a anterior, que fica no histórico</span></div>'+
+      (BAS.lista.length?'<table class="tab"><thead><tr><th>Mês</th><th>Nome</th>'+(geral?'<th>Categoria</th>':'')+'<th class="num">Clientes</th><th>Enviada</th><th>Situação</th><th></th></tr></thead><tbody>'+
+        BAS.lista.map(b=>'<tr><td>'+esc(mesBR(b.mes))+'</td><td>'+esc(b.nome)+(b.arquivo?'<small>'+esc(b.arquivo)+'</small>':'')+'</td>'+(geral?'<td>'+esc((CATS.find(c=>c.id===b.categoria)||{}).nome||b.categoria)+'</td>':'')+
+          '<td class="num">'+fmt(b.total)+'</td><td>'+new Date(b.enviadaEm).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'<small>'+esc(b.enviadaPor)+'</small></td>'+
+          '<td><span class="selo '+(b.situacao==='em_uso'?'v':'c')+'">'+(b.situacao==='em_uso'?'em uso':'substituída')+'</span></td>'+
+          '<td>'+(b.situacao==='em_uso'&&!geral?'<button class="bt peq" data-bplan="'+b.id+'">Planejar</button>':'')+'</td></tr>').join('')+'</tbody></table>'
+        :'<div class="vazio">Nenhuma base importada ainda. Baixe o modelo, preencha e importe.</div>')+
+    '</div></div>';
+}
+liga.bases=()=>{
+  if($('bmodelo'))$('bmodelo').onclick=baixaModelo;
+  if($('barq'))$('barq').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    BAS.lendo=true;pintaMain();
+    try{const l=await leBase(f);BAS.nova={linhas:l,resumo:resumoBase(l),arquivo:f.name,mes:$('bmes')?$('bmes').value:mesPadrao(),nome:($('bnome')&&$('bnome').value)||f.name.replace(/\.[^.]+$/,'')}}
+    catch(er){toast('Não consegui ler: '+er.message);BAS.nova=null}
+    BAS.lendo=false;pintaMain()};
+  if($('bmes'))$('bmes').onchange=()=>{if(BAS.nova)BAS.nova.mes=$('bmes').value};
+  if($('bnome'))$('bnome').oninput=()=>{if(BAS.nova)BAS.nova.nome=$('bnome').value};
+  if($('bdescarta'))$('bdescarta').onclick=()=>{BAS.nova=null;pintaMain()};
+  if($('bsalva'))$('bsalva').onclick=async()=>{const n=BAS.nova;if(!n||!/^\d{4}-\d{2}$/.test(n.mes))return toast('Escolha o mês da base');
+    BAS.salvando=true;pintaMain();
+    try{const linhas=n.linhas.map(c=>Object.assign({},c));
+      const j=await rpc('base_salvar',{p_base:{mes:n.mes,nome:n.nome||('Base '+mesBR(n.mes)),arquivo:n.arquivo,linhas,
+        resumo:{comApp:n.resumo.comApp,semApp:n.resumo.semApp,semCoord:n.resumo.semCoord.length,cidades:n.resumo.cidades.slice(0,10)}}});
+      BAS.nova=null;await carregaBases();toast('Base salva: '+fmt(j.total)+' clientes');}
+    catch(e){if(e.semSessao)return sessaoCaiu();toast('Não consegui salvar: '+e.message)}
+    BAS.salvando=false;pintaMain()};
+  document.querySelectorAll('[data-bplan]').forEach(b=>b.onclick=()=>{PLA.base=+b.dataset.bplan;PLA.rota=null;ir('atend')});
+};
+/* ---------------- Planejar atendimento ---------------- */
+const FERIADOS=['2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-01','2027-05-27','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25'];
+const PLA={base:null,linhas:null,lendo:false,devs:null,porDia:20,inicio:'',retorno:true,feriados:FERIADOS.join(', '),rota:null,dia:1,dev:null,
+  nome:'',form:'',prazo:'',publicando:false};
+function diasUteis(inicio,quantos,fer){
+  const out=[],d=new Date(inicio+'T12:00:00Z');let guarda=0;
+  while(out.length<quantos&&guarda++<800){const w=d.getUTCDay(),iso=d.toISOString().slice(0,10);if(w>=1&&w<=5&&fer.indexOf(iso)<0)out.push(iso);d.setUTCDate(d.getUTCDate()+1)}
+  return out;
+}
+/* ---- a roteirização: a mesma conta da rota de Digital de dezembro ---- */
+function kmEntre(a,b){const p=Math.PI/180,dl=(b.lat-a.lat)*p,dn=(b.lon-a.lon)*p,x=Math.sin(dl/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin(dn/2)**2;return 2*6371*Math.asin(Math.sqrt(x))}
+function balanceado(pts,k,trocar){
+  const n=pts.length,cap=Array.from({length:k},(_,i)=>Math.floor(n/k)+(i<n%k?1:0));
+  const cx=pts.reduce((a,p)=>a+p.x,0)/n,cy=pts.reduce((a,p)=>a+p.y,0)/n;
+  const ord=pts.slice().sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));
+  let g=[],i=0;cap.forEach(c=>{g.push(ord.slice(i,i+c));i+=c});
+  const cent=gr=>gr.map(x=>[x.reduce((a,p)=>a+p.x,0)/x.length,x.reduce((a,p)=>a+p.y,0)/x.length]);
+  for(let volta=0;volta<30;volta++){
+    const ce=cent(g);
+    const pref=pts.map(p=>{const d=ce.map((c,j)=>[Math.hypot(p.x-c[0],p.y-c[1]),j]).sort((a,b)=>a[0]-b[0]);return {p,d,r:(d[1]?d[1][0]:0)-d[0][0]}}).sort((a,b)=>b.r-a.r);
+    const nv=cap.map(()=>[]);
+    pref.forEach(({p,d})=>{for(const [,j] of d){if(nv[j].length<cap[j]){nv[j].push(p);break}}});
+    if(trocar){
+      for(let t=0;t<20;t++){let mudou=false;const c2=cent(nv);
+        for(let a=0;a<k;a++)for(let b=a+1;b<k;b++)for(let i1=0;i1<nv[a].length;i1++)for(let i2=0;i2<nv[b].length;i2++){
+          const p=nv[a][i1],q=nv[b][i2];
+          const antes=Math.hypot(p.x-c2[a][0],p.y-c2[a][1])+Math.hypot(q.x-c2[b][0],q.y-c2[b][1]);
+          const dep=Math.hypot(p.x-c2[b][0],p.y-c2[b][1])+Math.hypot(q.x-c2[a][0],q.y-c2[a][1]);
+          if(dep<antes-1e-6){nv[a][i1]=q;nv[b][i2]=p;mudou=true}}
+        if(!mudou)break}
+    }
+    const igual=nv.every((x,j)=>x.length===g[j].length&&x.every(p=>g[j].indexOf(p)>=0));
+    g=nv;if(igual)break;
+  }
+  return g;
+}
+function caminho(pts){
+  if(pts.length<=2)return pts.slice();
+  const resto=pts.slice();let at=resto.reduce((a,p)=>p.x>a.x?p:a,resto[0]);const r=[at];resto.splice(resto.indexOf(at),1);
+  while(resto.length){let m=0,dm=Infinity;resto.forEach((p,i)=>{const d=kmEntre(at,p);if(d<dm){dm=d;m=i}});at=resto[m];r.push(at);resto.splice(m,1)}
+  for(let mel=true,t=0;mel&&t<50;t++){mel=false;
+    for(let i=0;i<r.length-2;i++)for(let j=i+2;j<r.length;j++){const a=r[i],b=r[i+1],c=r[j],d=r[j+1];
+      const antes=kmEntre(a,b)+(d?kmEntre(c,d):0),dep=kmEntre(a,c)+(d?kmEntre(b,d):0);
+      if(dep<antes-1e-9){const s=r.slice(i+1,j+1).reverse();r.splice(i+1,s.length,...s);mel=true}}}
+  return r;
+}
+function roteiriza(linhas,devs,porDia,inicio,retorno,fer){
+  const pts=linhas.filter(c=>c.lat!=null&&c.lon!=null&&Math.abs(c.lat)<=90&&Math.abs(c.lon)<=180&&!(c.lat===0&&c.lon===0));
+  const la0=pts.reduce((a,p)=>a+p.lat,0)/pts.length,lo0=pts.reduce((a,p)=>a+p.lon,0)/pts.length;
+  pts.forEach(p=>{p.x=(p.lon-lo0)*111.32*Math.cos(la0*Math.PI/180);p.y=(p.lat-la0)*110.57});
+  const terr=balanceado(pts,devs.length,pts.length*pts.length<120000).sort((a,b)=>b.reduce((s,p)=>s+p.x,0)/b.length-a.reduce((s,p)=>s+p.x,0)/a.length);
+  const porDev=terr.map((t,i)=>{
+    const nd=Math.ceil(t.length/porDia),grupos=nd?balanceado(t,nd,true):[];
+    let ce=grupos.map(g=>({g,x:g.reduce((a,p)=>a+p.x,0)/g.length,y:g.reduce((a,p)=>a+p.y,0)/g.length}));
+    let at=ce.reduce((a,c)=>c.x>a.x?c:a,ce[0]);const ord=[];
+    while(ce.length){ord.push(at);ce=ce.filter(c=>c!==at);if(!ce.length)break;const a0=at;at=ce.reduce((a,c)=>Math.hypot(c.x-a0.x,c.y-a0.y)<Math.hypot(a.x-a0.x,a.y-a0.y)?c:a,ce[0])}
+    const dias=ord.map(c=>{const r=caminho(c.g);let km=0;for(let k=1;k<r.length;k++)km+=kmEntre(r[k-1],r[k]);return {clientes:r,km}});
+    return {login:devs[i].login,nome:devs[i].nome,dias};
+  });
+  const maxD=Math.max(0,...porDev.map(d=>d.dias.length));
+  const datas=diasUteis(inicio,maxD*(retorno?2:1),fer);
+  return {porDev,maxD,datas,fora:linhas.length-pts.length,retorno};
+}
+async function abreBasePlano(id){
+  PLA.lendo=true;pintaMainSe('atend');
+  try{const j=await rpc('base_linhas',{p_id:id});PLA.linhas=j.linhas;PLA.base=id;PLA.mes=j.mes;
+    if(!PLA.inicio||PLA.inicio.slice(0,7)!==j.mes){const hoje=new Date().toISOString().slice(0,10),ini=j.mes+'-01';PLA.inicio=diasUteis(hoje>ini?hoje:ini,1,FERIADOS)[0]||ini}
+    if(!PLA.nome)PLA.nome=(catCfg().nomePesquisa||nomeCat())+' - '+mesBR(j.mes)}
+  catch(e){if(e.semSessao)return sessaoCaiu();toast(e.message)}
+  PLA.lendo=false;pintaMainSe('atend');
+}
+const brD=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'';
+function mPlanejar(){
+  if(CAT==='todas')return cab('Planejar atendimento','Visão geral')+'<div class="corpo"><div class="vazio">Escolha uma categoria no topo para planejar.</div></div>';
+  if(!BAS.estado){carregaBases().then(()=>pintaMainSe('atend')).catch(()=>{});return cab('Planejar atendimento','Carregando…')+'<div class="corpo"><div class="carregando">Buscando as bases</div></div>'}
+  if(!FMD.estado)carregaFormularios().then(()=>pintaMainSe('atend'));
+  const bases=BAS.lista.filter(b=>b.situacao==='em_uso');
+  if(!bases.length)return cab('Planejar atendimento',esc(nomeCat()))+'<div class="corpo"><div class="vazio">Nenhuma base de '+esc(nomeCat())+' ainda.<br><br><button class="bt verm" onclick="ir(\'bases\')">Importar a base do mês</button></div></div>';
+  if(PLA.base==null||!bases.some(b=>b.id===PLA.base))PLA.base=bases[0].id;
+  if(!PLA.linhas&&!PLA.lendo){abreBasePlano(PLA.base)}
+  const ativos=D.devs.filter(d=>d.ativo);if(PLA.devs==null)PLA.devs=ativos.map(d=>d.login);
+  const sel=ativos.filter(d=>PLA.devs.indexOf(d.login)>=0);
+  const n=PLA.linhas?PLA.linhas.length:0,cap=sel.length*PLA.porDia,diasNec=sel.length?Math.ceil(n/cap):0;
+  const r=PLA.rota;
+  let h=cab('Planejar atendimento','A rota do mês de '+esc(nomeCat())+': monte, confira e publique para o app')+'<div class="corpo">'+
+    '<div class="cartao"><div class="tt"><h2>1. Base e equipe</h2></div><div class="cc"><div class="ajustes">'+
+      '<label style="min-width:260px">Base<select id="pbase">'+bases.map(b=>'<option value="'+b.id+'"'+(b.id===PLA.base?' selected':'')+'>'+esc(mesBR(b.mes)+' · '+b.nome+' · '+b.total+' clientes')+'</option>').join('')+'</select></label>'+
+      '<label>Máximo de clientes por dia<input type="number" id="ppordia" min="1" max="60" value="'+PLA.porDia+'" style="width:110px"></label>'+
+      '<label>Começa em<input type="date" id="pini" value="'+esc(PLA.inicio)+'"></label>'+
+      '<label class="pcx"><input type="checkbox" id="pret"'+(PLA.retorno?' checked':'')+'> Repetir a rota para o retorno</label></div>'+
+      '<div class="pdevs">'+(ativos.length?ativos.map(d=>'<label><input type="checkbox" data-pdev="'+esc(d.login)+'"'+(PLA.devs.indexOf(d.login)>=0?' checked':'')+'> '+esc(d.nome)+' <small>'+esc(((d.vinculos||[]).find(v=>v.categoria===CAT)||{}).codigo||d.login)+'</small></label>').join(''):'<span class="sub2">Nenhum desenvolvedor ativo nesta categoria. Cadastre em Equipe.</span>')+'</div>'+
+      '<details style="margin-top:10px"><summary class="sub2">Feriados considerados</summary><textarea id="pfer" rows="2" style="width:100%;margin-top:6px">'+esc(PLA.feriados)+'</textarea></details>'+
+      (PLA.lendo?'<div class="carregando" style="margin-top:12px">Abrindo a base</div>':
+       '<div class="info" style="margin-top:12px">'+fmt(n)+' clientes ÷ ('+sel.length+(sel.length===1?' desenvolvedor':' desenvolvedores')+' × '+PLA.porDia+' por dia) = <b>'+diasNec+(diasNec===1?' dia':' dias')+'</b> de visita'+(PLA.retorno?' e mais '+diasNec+' de retorno':'')+'.</div>')+
+      '<button class="bt verm" id="pgera" style="margin-top:12px"'+(!sel.length||!n?' disabled':'')+'>Gerar rota</button></div></div>';
+  if(r){
+    const dv=r.porDev.find(d=>d.login===PLA.dev)||r.porDev[0];PLA.dev=dv.login;
+    const di=Math.min(PLA.dia,dv.dias.length)||1,dd=dv.dias[di-1];
+    h+='<div class="cartao"><div class="tt"><h2>2. A rota</h2><span>'+(r.fora?r.fora+' cliente(s) sem coordenada ficaram fora · ':'')+'1ª visita de '+brD(r.datas[0])+' a '+brD(r.datas[r.maxD-1])+(r.retorno?' · retorno de '+brD(r.datas[r.maxD])+' a '+brD(r.datas[2*r.maxD-1]):'')+'</span>'+
+      '<div class="acoes"><button class="bt peq" id="pxls">Baixar Excel</button></div></div><div class="cc">'+
+      ((r.datas[(r.retorno?2:1)*r.maxD-1]||'').slice(0,7)>PLA.mes?'<div class="aviso" style="margin-bottom:12px">A rota passa do mês da base (termina em '+brD(r.datas[(r.retorno?2:1)*r.maxD-1])+'). Para caber no mês: mais clientes por dia, mais desenvolvedores ou sem o retorno.</div>':'')+
+      '<table class="tab"><thead><tr><th>Desenvolvedor</th><th class="num">Clientes</th><th class="num">Dias</th><th class="num">Clientes por dia</th><th class="num">km no mês (1ª visita)</th></tr></thead><tbody>'+
+        r.porDev.map(d=>{const t=d.dias.reduce((a,x)=>a+x.clientes.length,0);return '<tr><td>'+esc(d.nome)+'</td><td class="num">'+t+'</td><td class="num">'+d.dias.length+'</td><td class="num">'+
+          (d.dias.length?Math.min(...d.dias.map(x=>x.clientes.length))+' a '+Math.max(...d.dias.map(x=>x.clientes.length)):'—')+'</td><td class="num">'+fmt1(d.dias.reduce((a,x)=>a+x.km,0))+'</td></tr>'}).join('')+'</tbody></table>'+
+      '<div class="pchips">'+r.porDev.map(d=>'<button class="bt peq'+(d.login===dv.login?' escuro':'')+'" data-pvdev="'+esc(d.login)+'">'+esc(d.nome)+'</button>').join('')+'</div>'+
+      '<div class="pchips">'+dv.dias.map((x,i)=>'<button class="bt peq'+(i+1===di?' escuro':'')+'" data-pvdia="'+(i+1)+'">Dia '+(i+1)+' · '+brD(r.datas[i])+'</button>').join('')+'</div>'+
+      '<div class="pgrid"><div class="pmapa"><svg id="pmapa" style="overflow:hidden"></svg></div><ol class="plista">'+
+        dd.clientes.map((c,i)=>'<li><span class="n">'+(i+1)+'</span><span><b>'+esc(c.nome)+'</b><small>'+esc(c.bairro||'')+' · cód. '+esc(c.cod)+'</small></span><span class="selo '+(c.app?'b':'r')+'">'+(c.app?'com app':'sem app')+'</span></li>').join('')+
+      '</ol></div><p class="sub2">Dia '+di+': '+dd.clientes.length+' clientes, '+fmt1(dd.km)+' km em linha reta (pelas ruas costuma ser uns 30% a mais).</p></div></div>';
+    const forms=(FMD.lista||[]);
+    if(!PLA.form)PLA.form=(forms[0]||{}).id||'_b2b';
+    const ult=r.datas[(r.retorno?2:1)*r.maxD-1]||'';if(!PLA.prazo||PLA.prazo<ult)PLA.prazo=ult;
+    h+='<div class="cartao"><div class="tt"><h2>3. Publicar para o app</h2><span>vira a frente principal de '+esc(nomeCat())+' no app de cada desenvolvedor</span></div><div class="cc"><div class="ajustes">'+
+      '<label style="flex:1;min-width:260px">Nome da missão<input id="pnome" maxlength="120" style="width:100%" value="'+esc(PLA.nome)+'"></label>'+
+      '<label style="min-width:260px">Perguntas do atendimento<select id="pform">'+forms.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===PLA.form?' selected':'')+'>'+esc(f.nome)+'</option>').join('')+
+        '<option value="_b2b"'+(PLA.form==='_b2b'?' selected':'')+'>Modelo de atendimento B2B (o mesmo de Digital)</option></select></label>'+
+      '<label>Prazo<input type="date" id="pprazo" value="'+esc(PLA.prazo)+'"></label></div>'+
+      '<p class="sub2">No app, a "rota" de cada cliente é o dia da visita e o número antes do bairro é a ordem. Cada cliente leva a ficha completa da base e o WhatsApp do vendedor.</p>'+
+      '<button class="bt verm" id="ppub"'+(PLA.publicando?' disabled':'')+'>'+(PLA.publicando?'Publicando…':'Publicar a rota')+'</button></div></div>';
+  }
+  return h+'</div>';
+}
+/* o mapa da prévia: todos os clientes em cinza, o desenvolvedor na cor dele e o dia escolhido com o trajeto */
+function pintaMapaPlano(){
+  const s=$('pmapa'),r=PLA.rota;if(!s||!r)return;
+  const W=s.clientWidth,H=s.clientHeight,pad=16,todos=r.porDev.flatMap(d=>d.dias.flatMap(x=>x.clientes));
+  if(!todos.length||!W)return;
+  /* o enquadramento é o do desenvolvedor escolhido: os pontos dos outros aparecem em volta, em cinza */
+  const meus=(r.porDev.find(d=>d.login===PLA.dev)||r.porDev[0]).dias.flatMap(x=>x.clientes);
+  const la=meus.map(c=>c.lat),lo=meus.map(c=>c.lon),LA0=Math.min(...la),LA1=Math.max(...la),LO0=Math.min(...lo),LO1=Math.max(...lo),K=Math.cos((LA0+LA1)/2*Math.PI/180);
+  const k=Math.min((W-2*pad)/(((LO1-LO0)*K)||1e-6),(H-2*pad)/((LA1-LA0)||1e-6)),ox=(W-(LO1-LO0)*K*k)/2,oy=(H-(LA1-LA0)*k)/2;
+  const X=v=>ox+(v-LO0)*K*k,Y=v=>oy+(LA1-v)*k;
+  const dv=r.porDev.find(d=>d.login===PLA.dev),dd=dv.dias[PLA.dia-1]||dv.dias[0];
+  let h='';todos.forEach(c=>{const meu=dv.dias.some(x=>x.clientes.indexOf(c)>=0);h+='<circle cx="'+X(c.lon).toFixed(1)+'" cy="'+Y(c.lat).toFixed(1)+'" r="3" fill="'+(meu?'#1E6FD9':'#C9CED9')+'" opacity="'+(meu?.5:.8)+'"/>'});
+  h+='<polyline points="'+dd.clientes.map(c=>X(c.lon).toFixed(1)+','+Y(c.lat).toFixed(1)).join(' ')+'" fill="none" stroke="#E4002B" stroke-width="2"/>';
+  dd.clientes.forEach((c,i)=>{h+='<circle cx="'+X(c.lon).toFixed(1)+'" cy="'+Y(c.lat).toFixed(1)+'" r="8" fill="#E4002B"/><text x="'+X(c.lon).toFixed(1)+'" y="'+(Y(c.lat)+3.5).toFixed(1)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">'+(i+1)+'</text>'});
+  s.innerHTML=h;
+}
+/* as perguntas do modelo de atendimento B2B (as mesmas da missão de Digital de dezembro) */
+const PERG_B2B=[
+ {id:'app',t:'O cliente usa o aplicativo B2B?',tipo:'uma',ops:[['usa','Sim, usa o app'],['nao_usa','Tem cadastro, mas não usa'],['sem_cadastro','Não tem cadastro no app']]},
+ {id:'cadastro',t:'Fez o cadastro no app nesta visita?',tipo:'uma',se:{app:['sem_cadastro']},ops:[['feito','Sim, cadastro feito'],['falta_doc','Começou, falta documento'],['nao_quis','Não quis cadastrar']],alerta:['falta_doc','nao_quis']},
+ {id:'app_motivo',t:'Por que não usa o app?',tipo:'varias',se:{app:['nao_usa','sem_cadastro']},ops:[['nao_conhecia','Não conhecia o app'],['prefere_consultor','Prefere pedir com o consultor'],['dificil','Acha difícil de usar'],['celular','O celular não suporta'],['senha','Problema de acesso ou senha'],['outro','Outro motivo']]},
+ {id:'nao_comprou',t:'Por que não comprou com a gente no último mês?',tipo:'varias',ops:[['preco','Preço'],['prazo','Prazo ou forma de pagamento'],['falta_produto','Falta de produto'],['concorrente','Comprou do concorrente'],['estoque','Ainda tinha estoque'],['sem_atendimento','Não foi atendido ou visitado'],['entrega','Problema na entrega'],['movimento','Movimento fraco'],['outro','Outro motivo']]},
+ {id:'falta',t:'O que falta para o cliente comprar com a gente?',tipo:'texto',opc:true},
+ {id:'positivou',t:'O cliente fez pedido (positivou) nesta visita?',tipo:'uma',ops:[['app','Sim, pedido pelo app'],['consultor','Sim, pedido com o consultor'],['depois','Não, vai pedir depois'],['nao','Não']],alerta:['depois','nao']},
+ {id:'valor',t:'Valor aproximado do pedido',tipo:'numero',un:'R$',opc:true,se:{positivou:['app','consultor']}},
+ {id:'cons_freq',t:'Pesquisa do consultor: com que frequência o consultor de vendas visita o cliente?',tipo:'uma',ops:[['semanal','Toda semana'],['quinzenal','A cada 15 dias'],['mensal','Uma vez por mês'],['quase_nunca','Quase nunca'],['nao_conhece','Não conhece o consultor']],alerta:['quase_nunca','nao_conhece']},
+ {id:'cons_nota',t:'De 0 a 10, que nota o cliente dá para o consultor de vendas?',tipo:'nota',se:{cons_freq:['semanal','quinzenal','mensal','quase_nunca']}},
+ {id:'obs',t:'Observação',tipo:'texto',opc:true}];
+async function publicaPlano(){
+  const r=PLA.rota;if(!r)return;
+  const nome=($('pnome').value||'').trim();if(nome.length<3)return toast('Dê um nome à missão');
+  const total=r.porDev.reduce((a,d)=>a+d.dias.reduce((s,x)=>s+x.clientes.length,0),0);
+  if(!confirm('Publicar "'+nome+'" para o app?\n\n'+total+' clientes, '+r.porDev.map(d=>d.nome).join(' e ')+'.\nVira a frente principal de '+nomeCat()+' no app na próxima sincronização.\n\nIsto vai para a produção na hora.'))return;
+  PLA.publicando=true;pintaMain();
+  try{
+    let form=PLA.form,perg=null;
+    if(form==='_b2b'){
+      const ja=(FMD.lista||[]).find(f=>f.nome===nomeCat()+' - Atendimento B2B');
+      if(ja){form=ja.id;perg=ja.perguntas}else{const j=await rpc('formulario_salvar',{p_formulario:{nome:nomeCat()+' - Atendimento B2B',perguntas:PERG_B2B}});form=j.id;perg=PERG_B2B;await carregaFormularios()}
+    }else perg=((FMD.lista||[]).find(f=>f.id===form)||{}).perguntas;
+    const clientes=[];
+    r.porDev.forEach(d=>d.dias.forEach((x,i)=>x.clientes.forEach((c,s)=>clientes.push({cod:c.cod,nome:c.nome,lat:c.lat,lon:c.lon,
+      rota:'Dia '+(i+1)+' · '+brD(r.datas[i])+(r.retorno?' e '+brD(r.datas[r.maxD+i]):''),
+      bairro:String(s+1).padStart(2,'0')+' · '+(c.bairro||''),cidade:c.cidade,seg:c.temApp?(c.app?'Com app, sem compra':'Sem app: cadastrar'):'',
+      consultor:c.vendedor,sv:c.sv,gc:c.gc,dev:d.login,dados:fichaDe(c)}))));
+    const j=await rpc('pesquisa_publicar',{p_pesquisa:{nome,escopo:nomeCat()+' · base '+mesBR(PLA.mes),formulario:form,perguntas:perg,manter:true,clientes}});
+    /* a missão nova vira o foco da categoria */
+    const fr=(await rpc('frentes')).frentes||[];
+    const lista=[{id:j.id,inicio:r.datas[0],prazo:$('pprazo').value||PLA.prazo,ordem:1}].concat(fr.filter(f=>f.id!==j.id).map((f,i)=>({id:f.id,inicio:f.inicio,prazo:f.prazo,ordem:i+2})));
+    await rpc('frentes_salvar',{p_frentes:lista});
+    PLA.rota=null;FRD.estado='';await Promise.all([carregaPesquisa(true),carregaFrentes()]);
+    toast('Publicado: '+fmt(j.clientes)+' clientes. Os desenvolvedores recebem ao sincronizar.');
+  }catch(e){if(e.semSessao)return sessaoCaiu();toast('Não consegui publicar: '+e.message)}
+  PLA.publicando=false;pintaMain();
+}
+function excelPlano(){
+  const r=PLA.rota;if(!r)return;
+  carregaXlsx().then(()=>{
+    const linhas=[];r.porDev.forEach(d=>[0].concat(r.retorno?[1]:[]).forEach(rod=>d.dias.forEach((x,i)=>x.clientes.forEach((c,s)=>{
+      const dt=r.datas[rod*r.maxD+i];linhas.push({'Desenvolvedor':d.nome,'Rodada':rod?'Retorno':'1ª visita','Dia':i+1,'Data':brD(dt)+'/'+dt.slice(0,4),
+        'Ordem':s+1,'Cód. Cliente':c.cod,'Nome':c.nome,'Perfil':c.app?'Com app':'Sem app','Bairro':c.bairro,'Cidade':c.cidade,'Vendedor':c.vendedor,
+        'Endereço':(c.campos['Endereço']||''),'Telefone Cliente':(c.campos['Telefone Cliente']||''),'Google Maps':'https://www.google.com/maps?q='+c.lat+','+c.lon,'Resultado':'','Observação':''})}))));
+    const ws=XLSX.utils.json_to_sheet(linhas),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Roteiro');
+    XLSX.writeFile(wb,'Roteiro_'+normCol(nomeCat()).replace(/ /g,'_')+'_'+PLA.mes+'.xlsx');
+  }).catch(e=>toast(e.message));
+}
+liga.atend=()=>{
+  const lePar=()=>{if($('ppordia'))PLA.porDia=Math.max(1,Math.min(60,+$('ppordia').value||20));if($('pini'))PLA.inicio=$('pini').value;
+    if($('pret'))PLA.retorno=$('pret').checked;if($('pfer'))PLA.feriados=$('pfer').value;if($('pnome'))PLA.nome=$('pnome').value;
+    if($('pform'))PLA.form=$('pform').value;if($('pprazo'))PLA.prazo=$('pprazo').value};
+  ['ppordia','pini','pret','pfer'].forEach(id=>{if($(id))$(id).onchange=()=>{lePar();PLA.rota=null;pintaMain()}});
+  ['pnome','pform','pprazo'].forEach(id=>{if($(id))$(id).onchange=lePar});
+  if($('pbase'))$('pbase').onchange=()=>{PLA.base=+$('pbase').value;PLA.linhas=null;PLA.rota=null;PLA.nome='';pintaMain()};
+  document.querySelectorAll('[data-pdev]').forEach(c=>c.onchange=()=>{PLA.devs=[...document.querySelectorAll('[data-pdev]:checked')].map(x=>x.dataset.pdev);PLA.rota=null;pintaMain()});
+  if($('pgera'))$('pgera').onclick=()=>{lePar();
+    const devs=D.devs.filter(d=>d.ativo&&PLA.devs.indexOf(d.login)>=0);if(!devs.length)return toast('Escolha quem vai a campo');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(PLA.inicio))return toast('Escolha o dia de começo');
+    const fer=(PLA.feriados.match(/\d{4}-\d{2}-\d{2}/g)||[]);
+    const t0=Date.now();PLA.rota=roteiriza(PLA.linhas.map(c=>Object.assign({},c)),devs,PLA.porDia,PLA.inicio,PLA.retorno,fer);
+    PLA.dev=devs[0].login;PLA.dia=1;pintaMain();toast('Rota gerada em '+((Date.now()-t0)/1000).toFixed(1)+' s')};
+  document.querySelectorAll('[data-pvdev]').forEach(b=>b.onclick=()=>{PLA.dev=b.dataset.pvdev;PLA.dia=1;pintaMain()});
+  document.querySelectorAll('[data-pvdia]').forEach(b=>b.onclick=()=>{PLA.dia=+b.dataset.pvdia;pintaMain()});
+  if($('pxls'))$('pxls').onclick=excelPlano;
+  if($('ppub'))$('ppub').onclick=publicaPlano;
+  pintaMapaPlano();
+};
 /* ---------------- categorias (as 5 frentes de atuação) ----------------
    O portal é um só para as 5 categorias: Digital, SSD, STILL, Novos Negócios e Cerveja.
    A categoria escolhida no seletor do topo vai junto (p_categoria) em toda chamada ao banco que
@@ -887,7 +1268,7 @@ const liga={};
 const K_CAT='rtm_painel_categoria';
 const CAT_FUNCS=new Set(['desenvolvedores_lista','desenvolvedor_criar','visitas_todas','roteiros','roteiro_completo',
   'mensagens_painel','mensagem_gravar','pesquisas','pesquisa_dados','pesquisa_publicar','pesquisa_respostas_do_dia',
-  'frentes','frentes_salvar','formularios','formulario_salvar']);
+  'frentes','frentes_salvar','formularios','formulario_salvar','bases','base_salvar','base_linhas']);
 let CATS=[],CAT=null;
 const ESTR={cats:[],pessoas:[],vinculos:[],erro:''};
 /* o banco responde papel "coordenador" (o portal antigo continua entrando) e o perfil: admin ou responsavel */
@@ -930,7 +1311,7 @@ function pintaCatbar(){
   el.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>trocaCat(b.dataset.cat));
 }
 /* na Visão geral dá para consultar tudo, mas o que é de uma equipe só se mexe dentro da categoria */
-const SO_CATEGORIA={frentes:'as missões',formularios:'os formulários',planejar:'o planejamento do campo'};
+const SO_CATEGORIA={atend:'o planejamento do atendimento',frentes:'as missões',formularios:'os formulários',planejar:'o planejamento do campo'};
 function mSoCategoria(){
   const t={frentes:'Missões',formularios:'Formulários',planejar:'Planejar campo'}[MOD];
   return cab(t,'Visão geral')+'<div class="corpo"><div class="cartao"><div class="cc" style="padding:28px">'+
