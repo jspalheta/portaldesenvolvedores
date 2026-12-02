@@ -545,6 +545,7 @@ body.teste .cab{top:0}
 .avparam input[type=time]{width:120px}
 .pdias{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;font-weight:600;align-items:center}.pdias label{display:flex;gap:5px;align-items:center;font-weight:500}
 .pista .alp{position:absolute;top:2px;bottom:2px;background:rgba(220,38,38,.28);border:1px solid #DC2626;border-radius:6px;pointer-events:auto}
+.gslista{display:flex;flex-direction:column}.gsl{display:flex;gap:12px;align-items:center;padding:10px 18px;border-top:1px solid var(--linha);font-size:13.5px}.gsl:first-child{border-top:none}.gsl small{color:var(--ink2);flex:1}
 </style>
 </head>
 <body>
@@ -573,7 +574,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.4.0';
+const VERSAO='2.5.0';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -1303,7 +1304,7 @@ liga.atend=()=>{
 const K_CAT='rtm_painel_categoria';
 const CAT_FUNCS=new Set(['desenvolvedores_lista','desenvolvedor_criar','visitas_todas','roteiros','roteiro_completo',
   'mensagens_painel','mensagem_gravar','pesquisas','pesquisa_dados','pesquisa_publicar','pesquisa_respostas_do_dia',
-  'frentes','frentes_salvar','formularios','formulario_salvar','bases','base_salvar','base_linhas','aovivo_posicoes','aovivo_plano','alertas','alerta_tratar','monitor_salvar']);
+  'frentes','frentes_salvar','formularios','formulario_salvar','bases','base_salvar','base_linhas','aovivo_posicoes','aovivo_plano','gestores','gestor_salvar','alertas','alerta_tratar','monitor_salvar']);
 let CATS=[],CAT=null;
 const ESTR={cats:[],pessoas:[],vinculos:[],erro:''};
 /* o banco responde papel "coordenador" (o portal antigo continua entrando) e o perfil: admin ou responsavel */
@@ -2518,7 +2519,55 @@ function mDevs(){
       '<div id="ndmsg" class="aviso esc" style="margin-top:12px" role="alert"></div>'+
       '<p style="margin:12px 0 0;color:var(--ink2);font-size:13px;line-height:1.5">Ele entra no app com o e-mail <b id="ndemail" style="color:var(--ink)">'+prox+'@band.com.br</b> e a senha provisória. '+
       'No primeiro acesso o app pede para ele criar a própria senha e o PIN. A senha provisória não fica guardada no painel: anote para passar a ele.</p></div></div>')+
+    (naGeral?'':cartaoGestores())+
     '<div class="devs">'+(cards||'<div class="vazio">Nenhum desenvolvedor cadastrado.</div>')+'</div></div>';
+}
+/* ---------------- gestores da categoria (r13): o responsável adiciona e remove ---------------- */
+const GES={cat:'',dados:null,estado:'',salvando:false,aberto:false};
+function carregaGestores(){
+  GES.estado='lendo';GES.cat=CAT;
+  return rpc('gestores').then(j=>{GES.dados=j;GES.estado='ok'})
+    .catch(e=>{if(e.semSessao)throw e;GES.estado=/Could not find the function|PGRST202/i.test(e.message)?'sembanco':'erro'});
+}
+function cartaoGestores(){
+  if(GES.cat!==CAT||!GES.estado){carregaGestores().then(()=>pintaMainSe('devs')).catch(e=>{if(e&&e.semSessao)sessaoCaiu()});return ''}
+  if(GES.estado!=='ok')return '';
+  const g=GES.dados,pode=g.podeMudar,r=g.responsavel;
+  return '<div class="cartao"><div class="tt"><h2>Gestores de '+esc(nomeCat())+' no portal</h2><span>quem entra no portal e vê e mexe em '+esc(nomeCat())+(pode?'':' · só o responsável adiciona ou remove')+'</span>'+
+      (pode?'<div class="acoes"><button class="bt peq" id="gsabre">'+(GES.aberto?'Fechar':'Adicionar gestor')+'</button></div>':'')+'</div>'+
+    '<div class="gslista">'+
+      (r?'<div class="gsl"><b>'+esc(r.nome)+'</b><small>'+esc(r.email)+(r.cargo?' · '+esc(r.cargo):'')+'</small><span class="selo v">responsável</span></div>':'')+
+      g.gestores.map(x=>'<div class="gsl"><b>'+esc(x.nome)+'</b><small>'+esc(x.email)+(x.cargo?' · '+esc(x.cargo):'')+(x.entrou?'':' · ainda não entrou')+'</small>'+
+        '<span class="selo c">gestor</span>'+(pode?'<button class="bt peq" data-gssai="'+esc(x.id)+'" data-gsnome="'+esc(x.nome)+'">Remover</button>':'')+'</div>').join('')+
+    '</div>'+
+    (GES.aberto&&pode?'<div class="cc" style="border-top:1px solid var(--linha)"><div class="ajustes">'+
+      '<label style="flex:1;min-width:200px">Nome completo<input id="gsnome" maxlength="80" autocomplete="off" style="width:100%"></label>'+
+      '<label style="min-width:160px">Cargo<input id="gscargo" maxlength="60" autocomplete="off"></label>'+
+      '<label style="min-width:240px">E-mail de acesso<input id="gsemail" type="email" maxlength="120" autocomplete="off"></label>'+
+      '<label>Senha provisória<input id="gssenha" type="text" maxlength="40" autocomplete="off" placeholder="pelo menos 6 caracteres" style="width:190px"></label>'+
+      '<button class="bt verm" id="gssalva"'+(GES.salvando?' disabled':'')+'>'+(GES.salvando?'Salvando…':'Adicionar')+'</button></div>'+
+      '<p class="sub2">A pessoa entra no portal com este e-mail e a senha provisória, e vê só '+esc(nomeCat())+'. Anote a senha para passar a ela.</p></div>':'')+
+  '</div>';
+}
+function ligaGestores(){
+  if($('gsabre'))$('gsabre').onclick=()=>{GES.aberto=!GES.aberto;pintaMain();setTimeout(()=>$('gsnome')&&$('gsnome').focus(),0)};
+  if($('gssalva'))$('gssalva').onclick=async()=>{
+    const nome=$('gsnome').value.trim().replace(/\s+/g,' '),cargo=$('gscargo').value.trim(),email=$('gsemail').value.trim().toLowerCase(),senha=$('gssenha').value;
+    if(nome.length<3)return toast('Escreva o nome');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast('E-mail inválido');
+    if(senha.length<6)return toast('A senha provisória precisa de pelo menos 6 caracteres');
+    GES.salvando=true;pintaMain();
+    try{const j=await rpc('gestor_salvar',{p_acao:{tipo:'gestor',nova:{nome,cargo,email}}});
+      let aviso='';if(!j.contaCriada){try{aviso=await criaConta(email,senha)}catch(e){aviso=e.message}}
+      else aviso='Já havia uma conta com o e-mail '+email+': a pessoa entra com a senha que já tinha.';
+      GES.aberto=false;await carregaGestores();toast(nome+' agora é gestor de '+nomeCat()+(aviso?'. '+aviso:''))}
+    catch(e){if(e.semSessao)return sessaoCaiu();toast('Não salvei: '+e.message)}
+    GES.salvando=false;pintaMain()};
+  document.querySelectorAll('[data-gssai]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Tirar '+b.dataset.gsnome+' da gestão de '+nomeCat()+'?\n\nEle deixa de ver '+nomeCat()+' no portal. Nada do que foi feito é apagado.'))return;
+    try{await rpc('gestor_salvar',{p_acao:{tipo:'gestor_sai',id:b.dataset.gssai}});await carregaGestores();toast(b.dataset.gsnome+' saiu da gestão de '+nomeCat())}
+    catch(e){if(e.semSessao)return sessaoCaiu();toast('Não salvei: '+e.message)}
+    pintaMain()});
 }
 /* Cria um desenvolvedor: primeiro o cadastro (função do banco), depois a conta de acesso, pelo
    cadastro oficial do Supabase. Se a conta falhar, repetir com os mesmos dados só refaz esse passo. */
@@ -2556,6 +2605,7 @@ async function criaDev(){
   }
 }
 liga.devs=()=>{
+  ligaGestores();
   if($('ndcria')){
     $('ndlogin').oninput=()=>{$('ndemail').textContent=($('ndlogin').value.trim().toLowerCase()||'login')+'@band.com.br'};
     $('ndsenha').onkeydown=e=>{if(e.key==='Enter')criaDev()};
