@@ -181,6 +181,7 @@ main{overflow-y:auto;min-width:0}
 .eresp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:13.5px}
 .eresp>span{color:var(--ink2);font-size:12px;font-weight:700;width:90px}
 .eresp small{color:var(--ink2)} .eresp em{color:var(--ink2)}
+.egest .gchip{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--linha);border-radius:10px;padding:4px 6px 4px 12px;background:#FAFAF8}
 .eresp button{margin-left:auto}
 .ebts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .eform{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
@@ -571,7 +572,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.3.0';
+const VERSAO='2.4.0';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -1383,6 +1384,9 @@ function mEstrutura(){
       '<div class="cc"><div class="eresp"><span>Responsável</span><b>'+(resp?esc(resp.nome):'<em>a definir</em>')+'</b>'+
         (resp&&resp.cargo?'<small>'+esc(resp.cargo)+'</small>':'')+(resp&&resp.admin?'<span class="selo b">administração geral</span>':'')+
         '<button class="bt peq" data-eresp="'+esc(c.id)+'">'+(resp?'Trocar':'Definir')+'</button></div>'+
+      '<div class="eresp egest"><span>Outros gestores</span>'+((c.gestores||[]).map(pessoaDe).filter(Boolean).map(g=>
+          '<span class="gchip"><b>'+esc(g.nome)+'</b><small>'+esc(g.email||'')+'</small><button class="bt peq" data-egsai="'+esc(c.id)+'|'+esc(g.id)+'">Remover</button></span>').join('')||'<em>nenhum</em>')+
+        '<button class="bt peq" data-egadd="'+esc(c.id)+'">Adicionar gestor</button></div>'+
       (pos.length?'<table class="tab"><thead><tr><th style="width:90px">Código</th><th>Desenvolvedor</th><th>E-mail de acesso</th><th></th></tr></thead><tbody>'+
         pos.map(v=>{const p=pessoaDe(v.pessoa),outras=p?ativos.filter(x=>x.pessoa===p.id&&x.id!==v.id):[];
           return '<tr><td><b>'+esc(v.codigo)+'</b></td>'+
@@ -1399,7 +1403,7 @@ function mEstrutura(){
     '<table class="tab"><thead><tr><th>Quando</th><th>Código</th><th>Pessoa</th><th>Período</th></tr></thead><tbody>'+
     saidas.map(v=>{const p=pessoaDe(v.pessoa);return '<tr><td>'+dataCurta(v.fim)+'</td><td>'+esc(v.codigo)+'</td><td>'+esc(p?p.nome:'—')+'</td><td>'+dataCurta(v.inicio)+' a '+dataCurta(v.fim)+'</td></tr>'}).join('')+
     '</tbody></table></div>':'';
-  return cab('Estrutura organizacional','As 5 categorias, os responsáveis e as posições de cada equipe')+'<div class="corpo">'+
+  return cab('Estrutura organizacional','As 5 categorias, os responsáveis, os outros gestores e as posições de cada equipe')+'<div class="corpo">'+
     '<div class="info">Cada posição tem um código (DIG1, DR1…). O login é da <b>pessoa</b>, não do código: quem trabalha em duas categorias entra com um login só. '+
       'Tirar alguém de uma posição não apaga as visitas dele: o período fica em Movimentações e a posição volta a ser vaga.</div>'+
     cartoes+hist+'</div>';
@@ -1468,6 +1472,12 @@ liga.estrutura=()=>{
   m.querySelectorAll('[data-eresp]').forEach(b=>b.onclick=()=>{const c=cat(b.dataset.eresp);
     const pega=fichaPessoa('Responsável por '+c.nome,'Quem planeja, publica e acompanha a equipe desta categoria no portal','',true);
     $('eok').onclick=()=>estrComPessoa({tipo:'responsavel',categoria:c.id},pega,'Responsável de '+c.nome+' salvo')});
+  m.querySelectorAll('[data-egadd]').forEach(b=>b.onclick=()=>{const c=cat(b.dataset.egadd);
+    const pega=fichaPessoa('Adicionar gestor em '+c.nome,'Entra no portal com o próprio e-mail e senha e vê e mexe em '+c.nome+' como o responsável','',true);
+    $('eok').onclick=()=>estrComPessoa({tipo:'gestor',categoria:c.id},pega,'Gestor adicionado em '+c.nome)});
+  m.querySelectorAll('[data-egsai]').forEach(b=>b.onclick=()=>{const [cid,pid]=b.dataset.egsai.split('|'),c=cat(cid),p=pessoaDe(pid)||{nome:''};
+    if(confirm('Tirar '+p.nome+' da gestão de '+c.nome+'?\n\nEle deixa de ver '+c.nome+' no portal. Nada do que foi feito é apagado.'))
+      estrSalva({tipo:'gestor_sai',categoria:c.id,pessoa:pid},p.nome+' saiu da gestão de '+c.nome)});
   m.querySelectorAll('[data-emove]').forEach(b=>b.onclick=()=>{const v=vinc(b.dataset.emove),p=pessoaDe(v.pessoa),outras=CATS.filter(c=>c.id!==v.categoria);
     $('folha').innerHTML='<div class="tt"><div><h2>Mover '+esc(p.nome)+'</h2><p>Sai de '+esc(v.codigo)+' e entra numa vaga da categoria escolhida (ou numa posição nova)</p></div><button class="bt peq" id="fecha">Fechar</button></div>'+
       '<div class="eform"><label>Para a categoria<select id="edest">'+outras.map(c=>{const vg=vincAtivos().filter(x=>x.categoria===c.id&&!x.pessoa).sort(porCodigo)[0];
