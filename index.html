@@ -540,6 +540,14 @@ body.comacao #toast{bottom:calc(env(safe-area-inset-bottom) + 108px)}
 body.teste #topo{box-shadow:inset 0 -4px 0 #F5A524}
 body.teste #titulo::after{content:"TESTE";display:inline-block;margin-left:8px;padding:2px 8px;border-radius:7px;
   background:#F5A524;color:#1A1D21;font-size:11px;font-weight:800;letter-spacing:.06em;vertical-align:middle}
+/* ---- demonstração para os gestores (3.3.0) ---- */
+body.demo #topo{box-shadow:inset 0 -4px 0 #1E5FC4}
+body.demo #titulo::after{content:"DEMO";display:inline-block;margin-left:8px;padding:2px 8px;border-radius:7px;
+  background:#1E5FC4;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;vertical-align:middle}
+.fx.demo{background:#E6F0FF}.fx .mini.ic.demo{background:#1E5FC4;color:#fff}.fx.demo .ver{color:#1E5FC4}
+#login .demo{display:block;width:100%;margin-top:26px;padding:13px 14px;border-radius:11px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.45);color:#fff;font-size:15px;font-weight:700;text-align:center;cursor:pointer}
+#login .demo small{display:block;margin-top:3px;font-size:12px;font-weight:500;opacity:.85}
 /* ---- pesquisa com clientes BAND ---- */
 .pqst{border-radius:7px;padding:2px 7px;font-size:11.5px;font-weight:700}
 .pqst.p{background:var(--ok-bg);color:var(--ok)}.pqst.w{background:var(--wa-bg);color:var(--wa)}
@@ -666,7 +674,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.2.0';
+const VERSAO='3.3.0';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -744,7 +752,7 @@ function audEnvia(intervalo){
   try{
     if(AUD.enviando||!SESSAO||!DESBLOQ||!navigator.onLine)return;
     /* o usuário de teste não entra no Band Auditoria: lá só aparece o que é de produção */
-    if(ehTeste()){AUD.fila=[];return}
+    if(ehTeste()||ehDemo()){AUD.fila=[];return}
     const t=Date.now();
     if(t<AUD.parada)return;
     const desde=t-AUD.ultimo;
@@ -1098,7 +1106,116 @@ const K_SESSAO='rtm_sessao',K_PIN='rtm_pin';
 const ehTeste=()=>S.amb==='teste';
 const perfilBanco=()=>ehTeste()?'rtm_teste':'rtm';
 const pastaFotos=()=>ehTeste()?'rtm-teste-fotos':'rtm-fotos';
-function pintaAmbiente(){try{document.body.classList.toggle('teste',ehTeste())}catch(e){}}
+function pintaAmbiente(){try{document.body.classList.toggle('teste',ehTeste());document.body.classList.toggle('demo',ehDemo())}catch(e){}}
+/* ---------------- demonstração (3.3.0) ----------------
+   Para os gestores conhecerem o app sem conta e sem mexer na produção. Tocando em
+   "Ver demonstração" na entrada, o app abre com uma missão de mentira de Digital
+   (40 clientes inventados em Aparecida de Goiânia, formulário de atendimento B2B).
+   Nada sai do aparelho: toda chamada ao Supabase é respondida aqui mesmo, sem rede.
+   Sair da demonstração apaga tudo o que foi feito nela. */
+const ehDemo=()=>S.amb==='demo';
+const DEMO={};
+DEMO.cats=[{id:'digital',nome:'Digital',cor:'#1E5FC4',codigo:'DEMO',config:{semProspeccao:true,nomePesquisa:'Cliente B2B'}}];
+/* as perguntas do atendimento B2B, iguais às da missão de Digital de dezembro */
+DEMO.perguntas=[
+ {id:'app',t:'O cliente usa o aplicativo B2B?',tipo:'uma',ops:[['usa','Sim, usa o app'],['nao_usa','Tem cadastro, mas não usa'],['sem_cadastro','Não tem cadastro no app']]},
+ {id:'cadastro',t:'Fez o cadastro no app nesta visita?',tipo:'uma',se:{app:['sem_cadastro']},ops:[['feito','Sim, cadastro feito'],['falta_doc','Começou, falta documento'],['nao_quis','Não quis cadastrar']],alerta:['falta_doc','nao_quis']},
+ {id:'app_motivo',t:'Por que não usa o app?',tipo:'varias',se:{app:['nao_usa','sem_cadastro']},ops:[['nao_conhecia','Não conhecia o app'],['prefere_consultor','Prefere pedir com o consultor'],['dificil','Acha difícil de usar'],['celular','O celular não suporta'],['senha','Problema de acesso ou senha'],['outro','Outro motivo']]},
+ {id:'nao_comprou',t:'Por que não comprou com a gente no último mês?',tipo:'varias',ops:[['preco','Preço'],['prazo','Prazo ou forma de pagamento'],['falta_produto','Falta de produto'],['concorrente','Comprou do concorrente'],['estoque','Ainda tinha estoque'],['sem_atendimento','Não foi atendido ou visitado'],['entrega','Problema na entrega'],['movimento','Movimento fraco'],['outro','Outro motivo']]},
+ {id:'falta',t:'O que falta para o cliente comprar com a gente?',tipo:'texto',opc:true},
+ {id:'positivou',t:'O cliente fez pedido (positivou) nesta visita?',tipo:'uma',ops:[['app','Sim, pedido pelo app'],['consultor','Sim, pedido com o consultor'],['depois','Não, vai pedir depois'],['nao','Não']],alerta:['depois','nao']},
+ {id:'valor',t:'Valor aproximado do pedido',tipo:'numero',un:'R$',opc:true,se:{positivou:['app','consultor']}},
+ {id:'cons_freq',t:'Pesquisa do consultor: com que frequência o consultor de vendas visita o cliente?',tipo:'uma',ops:[['semanal','Toda semana'],['quinzenal','A cada 15 dias'],['mensal','Uma vez por mês'],['quase_nunca','Quase nunca'],['nao_conhece','Não conhece o consultor']],alerta:['quase_nunca','nao_conhece']},
+ {id:'cons_nota',t:'De 0 a 10, que nota o cliente dá para o consultor de vendas?',tipo:'nota',se:{cons_freq:['semanal','quinzenal','mensal','quase_nunca']}},
+ {id:'obs',t:'Observação',tipo:'texto',opc:true}];
+DEMO.iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+DEMO.br=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
+/* dias úteis a partir de hoje (se hoje é sábado ou domingo, a partir de segunda) */
+DEMO.uteis=n=>{const l=[],d=new Date();d.setHours(12,0,0,0);
+  while(l.length<n){const w=d.getDay();if(w>0&&w<6)l.push(DEMO.iso(d));d.setDate(d.getDate()+1)}return l};
+/* a missão de mentira: 4 dias de 10 clientes, com retorno 5 dias úteis depois */
+DEMO.missao=function(){
+  const datas=DEMO.uteis(9),hoje=datas[0];
+  const TIPOS=['Mercearia','Bar','Lanchonete','Padaria','Conveniência','Restaurante','Distribuidora','Empório'];
+  const NOMES=['do Cerrado','Boa Vista','Sol Nascente','Bela Vista','Dois Irmãos','Estrela','Primavera','Ipê Amarelo','Buriti','Santa Luzia','do Parque','Avenida'];
+  const BAIR=['Jardim Exemplo','Setor Modelo','Vila Demonstração','Parque Fictício','Residencial Teste'];
+  const VEND=[['Consultor Exemplo A','62990000001'],['Consultor Exemplo B','62990000002'],['Consultor Exemplo C','62990000003']];
+  const clientes=[];
+  for(let dia=0;dia<4;dia++)for(let s=0;s<10;s++){
+    const n=dia*10+s+1,b=BAIR[(dia+s)%BAIR.length],v=VEND[n%3],app=n%3!==0;
+    const nome=TIPOS[n%TIPOS.length]+' '+NOMES[n%NOMES.length];
+    const lat=-16.82+dia*0.012+((n*37)%100)/9000,lon=-49.25+((n*53)%100)/9000-0.005;
+    const tel='(62) 3000-'+String(1000+n);
+    clientes.push({cod:String(9100000+n),nome,lat:+lat.toFixed(6),lon:+lon.toFixed(6),
+      rota:'Dia '+(dia+1)+' · '+DEMO.br(datas[dia])+' e '+DEMO.br(datas[dia+5]),
+      bairro:p2(s+1)+' · '+b,cidade:'Aparecida de Goiânia',seg:app?'Com app, sem compra':'Sem app: cadastrar',
+      consultor:v[0],sv:'Sv. Exemplo',gc:'Gc. Exemplo',dev:'demo',
+      dados:{whatsConsultor:'55'+v[1],grupos:[
+        ['Cadastro',[['Nome Fantasia',nome],['Razão Social',nome+' LTDA (exemplo)'],['CNPJ / CPF','00.000.000/0001-'+p2(n)],
+          ['Data de cadastro','1'+(n%9)+'.0'+(1+n%9)+'.2019'],['Parceria',['Bronze','Prata','Ouro'][n%3]],['Canal',TIPOS[n%TIPOS.length]],
+          ['Segmentação',['Mista','Bebidas','Alimentos'][n%3]],['Digitalizado B2B',app?'Sim':'Não']]],
+        ['Contato e endereço',[['Telefone Cliente',tel],['Endereço','Rua de Exemplo '+n],['Bairro',b],['CEP','74900-000'],['Cidade','Aparecida de Goiânia']]],
+        ['Comercial',[['Rota','R'+(100+n%7)],['Periodicidade','Semanal'],['Dia de visita do vendedor',['Seg','Ter','Qua','Qui','Sex'][n%5]],['Forma Pagamento',n%2?'A Prazo':'À Vista']]],
+        ['Equipe de vendas',[['Vendedor',v[0]],['Telefone Vendedor',v[1]],['Supervisão','Sv. Exemplo'],['Supervisor','Supervisor Exemplo'],['Gerência Comercial','Gc. Exemplo']]]]}});
+  }
+  return {pesquisa:{id:'DEMO-DIGITAL',versao:'DEMO-DIGITAL.'+hoje,nome:'Digital · Positivação (demonstração)',
+            escopo:'Digital · dados de exemplo',formulario:'DEMO-B2B',perguntas:DEMO.perguntas,clientes},
+          frente:{id:'DEMO-DIGITAL',inicio:hoje,prazo:datas[8],ordem:1}};
+};
+/* o que o servidor responderia, função por função */
+DEMO.rpc=function(nome,a){
+  a=a||{};
+  if(nome==='quem_sou')return {papel:'desenvolvedor',login:'demo',nome:'Gestor (demonstração)',precisaCriarSenha:false,categorias:DEMO.cats};
+  if(nome==='sincronizar')return {eu:{login:'demo',nome:'Gestor (demonstração)',categorias:DEMO.cats},plano:null,visitas:[],
+    mensagens:[{id:'demo-1',titulo:'Bem-vindo à demonstração',de:'Coordenação',data:DEMO.iso(new Date()),
+      texto:'Esta é uma missão de exemplo, com clientes inventados. Pode abrir a ficha, registrar atendimentos e tirar foto à vontade: nada sai deste aparelho e nada chega ao portal. Para terminar, use Sair no menu.'}]};
+  if(nome==='minhas_frentes')return {ok:true,frentes:[DEMO.missao().frente]};
+  if(nome==='minhas_pesquisas'){
+    const p=DEMO.missao().pesquisa,v=(a.p_versoes||{})[p.id];
+    return {ok:true,pesquisas:[v===p.versao?{id:p.id,versao:p.versao,igual:true}:Object.assign({respostas:[]},p)]};
+  }
+  if(nome==='minha_pesquisa'){const p=DEMO.missao().pesquisa;return a.p_versao===p.versao?{id:p.id,versao:p.versao,igual:true}:Object.assign({respostas:[]},p)}
+  if(nome==='gravar_visitas')return {ok:true,gravadas:(a.p_visitas||[]).length,recusadas:[],avisos:[]};
+  if(nome==='gravar_pesquisas')return {ok:true,gravadas:(a.p_respostas||[]).length,recusadas:[]};
+  if(nome==='minhas_visitas')return {visitas:[]};
+  if(nome==='diagnostico')return {demonstracao:true,visitas:0};
+  return {ok:true};   /* posicoes_gravar, registrar_recibos, trocar_minha_senha: aceita e não guarda nada */
+};
+/* substitui a ida ao Supabase quando está na demonstração */
+DEMO.pede=function(caminho,opc){
+  const ok=(j,status)=>Promise.resolve({ok:true,status:status||200,j:j==null?null:j,t:j==null?'':JSON.stringify(j)});
+  const c=String(caminho||'');
+  if(c.indexOf('/auth/v1/')===0)return ok(c.indexOf('logout')>=0?null:{access_token:'demo',refresh_token:'demo',expires_in:30*86400},c.indexOf('logout')>=0?204:200);
+  /* fotos: aceita o envio; para mostrar, o app usa a cópia que ficou no aparelho */
+  if(c.indexOf('/storage/v1/object/sign/')===0)return Promise.resolve({ok:false,status:404,j:{message:'demonstração'},t:''});
+  if(c.indexOf('/storage/v1/')===0)return ok({Key:'demo'});
+  const m=/^\/rest\/v1\/rpc\/([a-z_0-9]+)/.exec(c);
+  let corpo={};try{corpo=JSON.parse((opc&&opc.body)||'{}')}catch(e){}
+  return ok(DEMO.rpc(m?m[1]:'',corpo));
+};
+function entraDemo(){
+  /* o aparelho é de um desenvolvedor com coisa a enviar: não mistura */
+  const fila=pendentes().length+pqPend().length;
+  if(fila&&S.login&&S.login!=='demo')
+    return pintaLogin('Este aparelho tem '+fila+' registro(s) de '+S.login+' ainda não enviados. Entre como '+S.login+' e envie antes de abrir a demonstração.');
+  if(SESSAO&&!ehDemo())saiDoServidor();
+  trocaDeUsuario();
+  S.amb='demo';S.login='demo';S.nome='Gestor (demonstração)';S.email='';S.cats=DEMO.cats;escolheCat();
+  guardaSessao({access_token:'demo',refresh_token:'demo',expires_in:30*86400});
+  save();pintaAmbiente();
+  entraNoApp();
+  setTimeout(()=>toast('Demonstração: dados de exemplo, nada é enviado'),600);
+}
+/* sai da demonstração: apaga tudo o que foi feito nela e volta para a entrada normal */
+function saiDemo(){
+  fecharGaveta();
+  trocaDeUsuario();
+  guardaSessao(null);
+  S.amb='';S.login='';S.nome='';S.email='';S.cats=[];S.cat=null;
+  save();pintaAmbiente();pintaCatsel();
+  try{$('faixas').innerHTML=''}catch(e){}
+  pintaLogin();
+}
 let SESSAO=null;try{SESSAO=JSON.parse(localStorage.getItem(K_SESSAO)||'null')}catch(e){}
 let DESBLOQ=false;
 function guardaSessao(j){
@@ -1114,6 +1231,7 @@ function erroDe(j,status){
   return m;
 }
 async function pede(caminho,opc){
+  if(ehDemo())return DEMO.pede(caminho,opc);   /* demonstração: nada vai para o servidor */
   let r;
   try{ r=await fetch(SUPA.url+caminho,opc) }
   catch(e){ throw new Error('Sem conexão com o servidor.') }
@@ -1246,8 +1364,10 @@ function pintaLogin(erro){
        'placeholder="dc1@band.com.br" value="'+esc(S.email||'')+'">'+
      campoSenha('lsenha','Senha','Digite a senha','current-password')+
      '<button class="entrar" id="lentrar">Entrar</button>'+
-     '<div class="aj">Esqueceu a senha? <b id="lajuda">Fale com o coordenador</b></div>');
+     '<div class="aj">Esqueceu a senha? <b id="lajuda">Fale com o coordenador</b></div>'+
+     '<button class="demo" id="ldemo" type="button">Ver demonstração do app<small>Para gestores: dados de exemplo, sem conta e sem enviar nada</small></button>');
   ligaOlhos();
+  $('ldemo').onclick=entraDemo;
   $('lentrar').onclick=entrar;
   $('lajuda').onclick=()=>toast('O coordenador volta a sua senha para a padrão pelo painel');
   $('lsenha').onkeydown=e=>{if(e.key==='Enter')entrar()};
@@ -1255,6 +1375,8 @@ function pintaLogin(erro){
 async function entrar(){
   const em=($('lemail').value||'').trim().toLowerCase();
   const se=($('lsenha').value||'').trim();
+  /* quem estava na demonstração e agora entra com a conta: a demonstração sai antes */
+  if(ehDemo()){trocaDeUsuario();guardaSessao(null);S.amb='';S.login='';S.nome='';S.cats=[];S.cat=null;pintaAmbiente()}
   S.email=em;
   if(!em||!se)return pintaLogin('Preencha e-mail e senha.');
   if(!navigator.onLine)return pintaLogin('Sem internet. Para entrar com a senha é preciso conexão.');
@@ -1444,6 +1566,7 @@ async function confere2(p,v){
 }
 /* qual tela de entrada mostrar ao abrir o app */
 function abreEntrada(){
+  if(ehDemo())return SESSAO?entraNoApp():saiDemo();   /* a demonstração não tem PIN */
   const p=lePin();
   /* já digitou o PIN hoje neste aparelho: entra direto */
   if(SESSAO&&S.login&&p&&p.login===S.login)return pinValeHoje(p)?entraNoApp():pintaPin();
@@ -1477,6 +1600,7 @@ async function saiDoServidor(){
     headers:{apikey:SUPA.chave,Authorization:'Bearer '+tk}}).catch(()=>{});
 }
 function sair(){
+  if(ehDemo()){if(confirm('Sair da demonstração?\n\nO que você fez nela é apagado deste aparelho.'))saiDemo();return}
   if(pendentes().length&&!confirm('Há '+pendentes().length+
     ' visita(s) ainda não enviadas. Elas ficam guardadas neste aparelho. Sair mesmo assim?'))return;
   fecharGaveta();
@@ -2147,6 +2271,8 @@ function pintaFaixas(){
       '<button class="x" onclick="event.stopPropagation();dispensaMsg()" '+
         'aria-label="Dispensar">&times;</button></div>';
   }
+  if(ehDemo()&&tela_!=='pesqform'&&tela_!=='form')h='<div class="fx demo" onclick="sair()"><span class="mini ic demo">'+svg('info',2)+'</span>'+
+    '<div class="tx"><b>Demonstração</b><span>Clientes de exemplo. Nada do que você fizer é enviado.</span></div><span class="ver">Sair</span></div>'+h;
   if(NOVA_VERSAO)h='<div class="fx nv" onclick="atualizaApp()"><span class="mini ic nv">'+svg('sinc',2)+'</span>'+
     '<div class="tx"><b>Nova versão disponível</b><span>Toque para atualizar o app ('+esc(NOVA_VERSAO)+')</span></div><span class="ver">Atualizar</span></div>'+h;
   if(PARADO&&tela_!=='pesqform'&&tela_!=='form')h+='<div class="fx par" onclick="tela(\'avisos\')"><span class="mini ic par">'+svg('relogio',2)+'</span>'+
@@ -4671,7 +4797,7 @@ function abrirGaveta(){
      grupo('','Aplicativo','')+
      item('avisos','sino','Avisos'+(nlid?' · '+nlid:''))+
      item('base','nuvem','Conta e envio')+'<hr>'+
-     '<button class="sair" onclick="sair()">'+svg('sair')+'Sair</button>'+
+     '<button class="sair" onclick="sair()">'+svg('sair')+(ehDemo()?'Sair da demonstração':'Sair')+'</button>'+
    '</nav></div>'+
    '<div class="rodape">'+
      '<div class="ver">Versão '+VERSAO+(semPros()?'':'<br>'+feitas+' de '+fmt(m.length)+' visitados')+'</div>'+
