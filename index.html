@@ -674,7 +674,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.3.0';
+const VERSAO='3.4.0';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -1407,7 +1407,7 @@ async function entrar(){
       }
       const amb=S.amb;trocaDeUsuario();S.amb=amb;
     }
-    S.login=q.login;S.nome=q.nome;S.email=em;S.cats=Array.isArray(q.categorias)?q.categorias:[];escolheCat();save();pintaAmbiente();
+    S.login=q.login;S.nome=q.nome;S.email=em;S.cats=catsApp(q.categorias);escolheCat();save();pintaAmbiente();
     if(q.precisaCriarSenha)return pintaNovaSenha();
     const p=lePin();
     if(!p||p.login!==S.login)return pintaCriaPin();
@@ -1429,6 +1429,10 @@ function catCfg(){const c=(S.cats||[]).find(x=>x.id===S.cat);return (c&&c.config
 const semPros=()=>!!catCfg().semProspeccao;
 const nomePq=()=>catCfg().nomePesquisa||'Pesquisa';
 const ehB2B=()=>nomePq()!=='Pesquisa';
+/* 09/12: o Rota Dev fica só para Digital e STILL. As outras categorias continuam no banco, só não aparecem. */
+const CATS_APP=['digital','still'];
+const catsApp=l=>(Array.isArray(l)?l:[]).filter(c=>CATS_APP.includes(String(c.nome||c.id||'').trim().toLowerCase()));
+const semCatApp=()=>!ehDemo()&&!!S.login&&!(S.cats||[]).length;
 function escolheCat(){
   const l=S.cats||[];
   if(!l.length){S.cat=null;return}
@@ -1760,7 +1764,7 @@ function sincroniza(silencioso,restaurar){
    .then(j=>{
      const novidade=[];
      if(j.eu){S.nome=j.eu.nome||S.nome;S.login=j.eu.login||S.login;
-       if(Array.isArray(j.eu.categorias)){S.cats=j.eu.categorias;escolheCat();pintaCatsel()}}
+       if(Array.isArray(j.eu.categorias)){S.cats=catsApp(j.eu.categorias);escolheCat();pintaCatsel()}}
      /* roteiro: o servidor manda só os meus clientes */
      if(j.plano&&Array.isArray(j.plano.clientes)){
        const p=j.plano;
@@ -2053,6 +2057,10 @@ function renderInterno(){
   if(!DESBLOQ){if(!$('login').classList.contains('on'))abreEntrada();return}
   if(!SESSAO&&tela_!=='form'&&tela_!=='plano'&&tela_!=='pesqform'){
     pintaLogin('Sua sessão expirou. Entre de novo com a senha.');return}
+  /* desenvolvedor sem Digital nem STILL: o app fica pausado para ele */
+  if(semCatApp()){$('app').className='';$('titulo').textContent='Rota Dev';
+    $('app').innerHTML='<div class="erro" style="margin-top:16px"><b>Seu acesso ao Rota Dev está pausado.</b><br>Neste momento o app está liberado só para as equipes de Digital e STILL. Fale com o seu gestor.</div>'+
+      '<button class="cta o" onclick="sair()">Sair</button>';return}
   /* Se o formulário está aberto, o que já foi digitado é recolhido antes de
      qualquer redesenho. Sem isto, a sincronização apagava a tela por baixo. */
   /* qualquer campo do formulário na tela já basta: antes a guarda exigia o campo

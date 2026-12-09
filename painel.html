@@ -209,7 +209,7 @@ main{overflow-y:auto;min-width:0}
 .pista .bl:hover{transform:scaleY(1.18)}
 .pista .bl.ult{box-shadow:0 0 0 2px #fff,0 0 14px 2px currentColor;animation:pulso 1.8s ease-in-out infinite}
 @keyframes pulso{50%{box-shadow:0 0 0 2px #fff,0 0 2px 0 currentColor}}
-.pista .par{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:#FBBF24;white-space:nowrap;background:#0F1012;padding:1px 6px;border:1px dashed #6B5310;border-radius:6px}
+.pista .par{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:#042F2E;white-space:nowrap;background:#2DD4BF;padding:1px 6px;border:1px solid #14B8A6;border-radius:6px}
 .pista .agora{position:absolute;top:-6px;bottom:-6px;width:2px;background:#E4002B}
 .pista .agora::after{content:"agora";position:absolute;top:-14px;left:-14px;font-size:10px;color:#FF5A6E;font-weight:700}
 .legav{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#A1A1AA;margin-top:12px}
@@ -667,7 +667,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.7.0';
+const VERSAO='2.7.1';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -813,7 +813,10 @@ function sessaoCaiu(){telaEntrada('Sua sessão expirou. Entre de novo.')}
 /* ---------------- dados ---------------- */
 let EU=null,MOD=location.hash.slice(1)||'aovivo';
 const D={devs:[],visitas:[],visDesde:null,visCnpj:null,msgs:[],roteiros:[],base:null,baseInfo:null,carregou:{}};
-async function carregaDevs(){D.devs=(await rpc('desenvolvedores_lista')).desenvolvedores||[];D.carregou.devs=true}
+async function carregaDevs(){D.devs=(await rpc('desenvolvedores_lista')).desenvolvedores||[];
+  /* na Visão geral, só quem tem posição em Digital ou STILL */
+  if(CAT==='todas'){const ids=CATS.map(c=>c.id);D.devs=D.devs.filter(d=>(d.vinculos||[]).some(v=>ids.includes(v.categoria)))}
+  D.carregou.devs=true}
 async function carregaRoteiros(){D.roteiros=(await rpc('roteiros')).roteiros||[];D.carregou.roteiros=true}
 async function carregaMsgs(){D.msgs=(await rpc('mensagens_painel')).mensagens||[];D.carregou.msgs=true}
 /* visitas em paginas de 5.000; depois da primeira vez, so o que chegou de novo */
@@ -950,12 +953,13 @@ const IC={
 const svg=(k,w=18)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(IC[k]||'')+'</svg>';
 /* o terceiro valor: 1 = chega numa próxima fase (aparece com "em breve"); 'admin' = só o administrador geral vê */
 const MODULOS=[
-  ['Operação',[['aovivo','Ao vivo',0],['visitas','Visitas',0],['msgs','Mensagens',0]]],
-  ['Planejamento',[['bases','Bases de atendimento',0],['atend','Planejar atendimento',0],['intel','Planejamento Inteligente',1],['rotas','Rotas publicadas',1],['planejar','Planejar campo',0],['mapa','Mapa de oportunidade',0]]],
+  ['Operação',[['aovivo','Ao vivo',0],['desemp','Desempenho',0],['msgs','Mensagens',0]]],
   ['Gestão da categoria',[['pilares','Pilares e metas',1],['frentes','Missões',0],['formularios','Formulários',0],['pesquisa','Pesquisa',0],['devs','Equipe',0]]],
-  ['Análise',[['dash','Dashboards',0],['desemp','Desempenho',0],['funil','Funil de conversão',0],['conc','Concorrência e horários',0],['simul','Simulador',0],['historico','Histórico de resultados',1]]],
-  ['Administração',[['estrutura','Estrutura organizacional','admin'],['base','Base de dados do mapa','admin']]]
+  ['Administração',[['estrutura','Estrutura organizacional','admin']]]
 ];
+/* 09/12: saíram do menu Visitas, o Planejamento (Bases de atendimento, Planejar atendimento, Planejar campo, Mapa),
+   a Análise (fica só o Desempenho, em Operação) e a Base de dados do mapa. As telas continuam no código e abrem
+   pelo endereço (#bases, #atend...), para voltar ao menu quando precisar. */
 /* sem Prospecção (r10: todas as categorias), o Planejar campo e o Mapa de oportunidade saem do menu */
 const semProsAqui=()=>CAT==='todas'?(CATS.length>0&&CATS.every(c=>(c.config||{}).semProspeccao)):!!catCfg().semProspeccao;
 const podeVer=k=>{if((k==='planejar'||k==='mapa')&&semProsAqui())return false;let ok=true;MODULOS.forEach(([,it])=>it.forEach(([m,,t])=>{if(m===k&&t==='admin'&&!ehAdmin())ok=false}));return ok};
@@ -971,7 +975,7 @@ const BREVE={
   intel:['Planejamento Inteligente','A base do mês à esquerda e as instruções em linguagem natural à direita. A IA monta a ficha de parâmetros, o sistema confere a capacidade da equipe e gera a proposta do mês para você revisar e publicar. Chega na Fase 3.'],
   bases:['Bases de atendimento','Importar a base do mês em Excel ou CSV, associar as colunas, validar, achar duplicados e guardar o histórico de versões. Chega na Fase 2.'],
   rotas:['Rotas publicadas','O plano do mês de cada categoria em calendário, tabela e mapa, com o que já foi feito. Chega na Fase 3.'],
-  pilares:['Pilares e metas','Os pilares estratégicos, as metas e as mecânicas de cada categoria, com a meta de cada desenvolvedor aparecendo no app. Chega na Fase 4.'],
+  pilares:['Pilares e metas','A meta do mês de cada desenvolvedor, separada por pilar, com o valor em R$ de cada pilar de meta. O gestor da categoria define os pilares e as metas do mês, o desenvolvedor acompanha no app e o portal mostra o realizado contra a meta.'],
   historico:['Histórico de resultados','Os resultados de cada mês por categoria e por desenvolvedor, para comparar. Chega na Fase 4.']
 };
 function pintaLado(){
@@ -1411,8 +1415,11 @@ const catAtual=()=>CATS.find(c=>c.id===CAT)||null;
 const catCfg=()=>((catAtual()||{}).config)||{};
 const nomeCat=()=>CAT==='todas'?'todas as categorias':((catAtual()||{}).nome||'');
 function comCat(nome,args){if(!CAT||!CAT_FUNCS.has(nome))return args;return Object.assign({},args||{},{p_categoria:CAT})}
+const CATS_VISIVEIS=['digital','still'];
+const catVisivel=c=>CATS_VISIVEIS.includes(String(c.nome||c.id||'').trim().toLowerCase());
 function guardaEstrutura(j){
-  ESTR.cats=j.categorias||[];ESTR.pessoas=j.pessoas||[];ESTR.vinculos=j.vinculos||[];ESTR.erro='';
+  /* 09/12: o portal mostra só Digital e STILL. As outras categorias continuam no banco, só não aparecem. */
+  ESTR.cats=(j.categorias||[]).filter(catVisivel);ESTR.pessoas=j.pessoas||[];ESTR.vinculos=j.vinculos||[];ESTR.erro='';
   CATS=ESTR.cats.slice().sort((a,b)=>(a.ordem||0)-(b.ordem||0));
 }
 async function carregaCategorias(){
@@ -2359,7 +2366,7 @@ function mAoVivo(){
    '<div class="av"><div class="trilha"><div class="eixo">'+marcas.join('')+'</div>'+(faixas||'<div class="vazio" style="color:#8E8E96">Nenhum desenvolvedor ativo.</div>')+
     '<div class="legav">'+(FA.fr==='pesq'||SPx?'':'<b>Prospecção</b>'+Object.keys(COR_SIT).map(k=>'<span><i style="background:'+COR_SIT[k]+'"></i>'+k+'</span>').join(''))+'</div>'+
     '<div class="legav">'+(FA.fr==='pros'?'':'<b>'+(SPx?esc(NPQ):'Pesquisa')+'</b>'+Object.keys(COR_PQ).map(k=>'<span><i class="pq" style="background:'+COR_PQ[k]+'"></i>'+AV_PQ_NOME[k].replace(/^Pesquisa:? /,'')+'</span>').join(''))+
-     '<span style="color:#FBBF24">▭ intervalo de 1 hora ou mais sem registro</span></div></div>'+
+     '<span style="color:#2DD4BF"><i style="background:#2DD4BF"></i>intervalo de 1 hora ou mais sem registro</span></div></div>'+
    '<div id="avmapa"></div></div>'+
    (l.length?'':'<div class="info">Sem registros '+(ehHoje?'hoje ainda':'neste dia')+(FA.fr?' nesta missão':'')+(sel?' para '+esc(sel.nome):'')+'. A trilha se preenche sozinha a cada 30 segundos conforme o app envia.</div>')+'</div>';
 }
