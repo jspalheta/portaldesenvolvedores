@@ -315,6 +315,18 @@ main{overflow-y:auto;min-width:0}
 .tab.dsgr .ini{border-left:1px solid var(--linha)}
 .tab.dsgr td.num{white-space:nowrap}
 .sopdf{display:none}
+/* Missão Guiada */
+.mgdevs{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.mgdv{padding:14px 16px}.mgdv .h{display:flex;align-items:center;gap:8px}.mgdv .h .qt{margin-left:auto;color:var(--ink2);font-size:13px}.mgdv .h .qt b{font-size:24px;color:var(--ink);font-weight:800}
+.mgdv .mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px;border-top:1px solid #F0F1F3;padding-top:10px}
+.mgdv .mini span{display:block;font-size:11.5px;color:var(--ink2);font-weight:700}.mgdv .mini b{font-size:19px;font-weight:800}.mgdv .mini small{display:block;font-size:11.5px;color:var(--ink2)}
+.mgrts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.mgrts span{font-size:12px;font-weight:800;padding:3px 9px;border-radius:8px;background:#FEF3C7;color:#92400E}.mgrts span.ok{background:#DCFCE7;color:#166534}
+.mgbar{position:relative;display:flex;height:14px;border-radius:7px;background:#F1F2F4;overflow:visible}
+.mgbar i{display:block;height:100%}.mgbar i.a{background:#94A3B8;border-radius:7px 0 0 7px}.mgbar i.d{background:#16A34A}
+.mgbar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:#0F1012;border-radius:2px}
+.tab td small{display:block;color:var(--ink2);font-size:11.5px}
+.mgpl .h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.mgpl .h small{color:var(--ink2);font-size:12px}
+
 /* Desempenho: visão do dia */
 .dsk b small{font-size:15px;color:var(--ink2);font-weight:700}
 .dscmp{font-size:11.5px;font-weight:700;color:var(--ink2);margin-top:2px}.dscmp.bom{color:var(--verde)}.dscmp.ruim{color:var(--verm-esc)}
@@ -667,7 +679,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.7.3';
+const VERSAO='2.8.0';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -954,7 +966,7 @@ const svg=(k,w=18)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill=
 /* o terceiro valor: 1 = chega numa próxima fase (aparece com "em breve"); 'admin' = só o administrador geral vê */
 const MODULOS=[
   ['Operação',[['aovivo','Ao vivo',0],['desemp','Desempenho',0],['msgs','Mensagens',0]]],
-  ['Gestão da categoria',[['pilares','Pilares e metas',1],['frentes','Missões',0],['formularios','Formulários',0],['pesquisa','Pesquisa',0],['devs','Equipe',0]]],
+  ['Gestão da categoria',[['pilares','Pilares e metas',1],['frentes','Missões',0],['mguiada','Missão Guiada',0],['formularios','Formulários',0],['pesquisa','Pesquisa',0],['devs','Equipe',0]]],
   ['Administração',[['estrutura','Estrutura organizacional','admin']]]
 ];
 /* 09/12: saíram do menu Visitas, o Planejamento (Bases de atendimento, Planejar atendimento, Planejar campo, Mapa),
@@ -1024,7 +1036,7 @@ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='r
 function pintaMain(){
   if(mostraMapa()){$('main').innerHTML='';return}
   if(CAT==='todas'&&SO_CATEGORIA[MOD]){$('main').innerHTML=mSoCategoria();liga.socat();return}
-  const f={visitas:mVisitas,msgs:mMsgs,devs:mDevs,base:mBase,dash:mDash,aovivo:mAoVivo,desemp:mDesemp,funil:mFunil,conc:mConc,pesquisa:mPesquisa,frentes:mFrentes,formularios:mFormularios,estrutura:mEstrutura,bases:mBases,atend:mPlanejar}[MOD];
+  const f={visitas:mVisitas,msgs:mMsgs,devs:mDevs,base:mBase,dash:mDash,aovivo:mAoVivo,desemp:mDesemp,mguiada:mGuiada,funil:mFunil,conc:mConc,pesquisa:mPesquisa,frentes:mFrentes,formularios:mFormularios,estrutura:mEstrutura,bases:mBases,atend:mPlanejar}[MOD];
   if(f){$('main').innerHTML=f();try{liga[MOD]&&liga[MOD]()}catch(e){console.error(e)}return}
   const b=BREVE[MOD]||BREVE.aovivo;
   $('main').innerHTML=cab(b[0],'Em construção')+'<div class="corpo"><div class="cartao"><div class="cc" style="padding:28px">'+
@@ -2798,6 +2810,223 @@ liga.desemp=()=>{
   $('dsper').onchange=e=>{FDP.per=e.target.value;pintaMain()};
   document.querySelectorAll('[data-dsdev]').forEach(b=>b.onclick=()=>{FDP.dev=b.dataset.dsdev;pintaMain()});
   document.querySelectorAll('[data-dscod]').forEach(tr=>tr.onclick=()=>avAbrePq(tr.dataset.dspid,tr.dataset.dscod));
+};
+
+/* ---------------- módulo: Missão Guiada (Desafio Q4 · dezembro) ----------------
+   Pilar separado de Digital. 10 rotas de vendedor, 5 para cada desenvolvedor; a meta do desenvolvedor é que
+   as rotas dele batam a meta da Missão Guiada (18 tarefas concluídas por rota, das 35 da rota).
+   - As tarefas, o produto e o argumento de cada cliente vêm do painel de vendas (jspalheta.github.io/missaoguiada),
+     e o realizado vem do real.csv de lá (atualizado de hora em hora pelo robô). Nada disso é digitado aqui.
+   - A base de clientes (endereço, GPS, vendedor, dia de visita) é a planilha que a Jamile manda; ela é lida no
+     navegador na hora de publicar e não fica no código (o repositório é público).
+   - Ao publicar, cada cliente guarda a situação daquele momento: o que já estava concluído entra como
+     "Concluída pelo CV" (o vendedor fez antes do trabalho do desenvolvedor); o resto é o que o desenvolvedor vai buscar.
+   - O desenvolvedor visita o cliente na véspera do dia de visita do vendedor, para o pedido entrar na visita seguinte. */
+const MG_CFG={nome:'Desafio Q4 - Missão Guiada DEZ',url:'https://jspalheta.github.io/missaoguiada/',meta:18,
+  inicio:'2026-12-14',fim1:'2026-12-23',prazo:'2026-12-31',feriados:['2026-12-25','2027-01-01'],cap:20,
+  grupos:[{quem:/rafael/i,login:'dig1',rotas:['312','313','316','317','324']},{quem:/yucann/i,login:'dig2',rotas:['113','114','117','225','226']}],
+  form:'Digital - Missão Guiada'};
+const MG_MIS=['Traga de Volta','Aumente a Família','Mesa de Fim de Ano','Digital · pedido no BandToGo'];
+const MG_MCOR=['#B45309','#1E6FD9','#7C3AED','#0F766E'];
+const MGD={estado:'',erro:'',tarefas:[],realEm:'',done:{},quando:0,lendo:null,base:null,plano:null,lendoBase:false,publicando:false,pid:null,ini:null,resp:{},missao:null};
+const PERG_MG=[
+ {id:'apresentou',t:'Apresentou a missão (o produto e o argumento) ao cliente?',tipo:'uma',ops:[['sim','Sim'],['nao','Não foi possível']]},
+ {id:'positivou',t:'O cliente aceitou incluir o produto no pedido?',tipo:'uma',se:{apresentou:['sim']},
+  ops:[['app','Sim, pediu agora pelo app (BandToGo)'],['consultor','Sim, vai pedir com o vendedor na visita'],['depois','Não, vai pensar ou pedir depois'],['nao','Não quer']],alerta:['depois','nao']},
+ {id:'nao_comprou',t:'Por que o cliente não aceitou?',tipo:'varias',se:{positivou:['depois','nao']},
+  ops:[['preco','Preço'],['estoque','Ainda tem estoque'],['nao_vende','Não vende esse produto'],['espaco','Sem espaço na geladeira ou prateleira'],['prazo','Prazo ou forma de pagamento'],['concorrente','Compra do concorrente'],['outro','Outro motivo']]},
+ {id:'app',t:'O cliente usa o aplicativo B2B (BandToGo)?',tipo:'uma',ops:[['usa','Sim, usa o app'],['nao_usa','Tem cadastro, mas não usa'],['sem_cadastro','Não tem cadastro no app']]},
+ {id:'obs',t:'Observação para o vendedor',tipo:'texto',opc:true}];
+const mgPc=v=>{const s=String(v==null?'':v).trim();const d=s.replace(/\D/g,'').replace(/^0+/,'');return /^\d+(\.0+)?$/.test(s)||(d&&!/[a-z]/i.test(s))?d:s.toUpperCase().replace(/\s+/g,' ')};
+const mgLogin=g=>{const d=D.devs.find(x=>g.quem.test(x.nome||''));return d?d.login:g.login};
+const mgDevDaRota=rt=>{const g=MG_CFG.grupos.find(g=>g.rotas.includes(String(rt)));return g?mgLogin(g):''};
+const mgRotas=()=>MG_CFG.grupos.flatMap(g=>g.rotas);
+function mgCsv(t){const L=String(t).replace(/^﻿/,'').split(/\r?\n/).filter(x=>x.trim());const sep=(L[0].split(';').length>=L[0].split(',').length)?';':',';
+  return L.map(l=>l.split(sep).map(x=>x.replace(/^"|"$/g,'').trim()))}
+function mgCarrega(){
+  if(MGD.lendo)return MGD.lendo;
+  MGD.lendo=(async()=>{
+    try{
+      const [h,c]=await Promise.all([fetch(MG_CFG.url+'?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('painel de vendas '+r.status);return r.text()}),
+        fetch(MG_CFG.url+'real.csv?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('real.csv '+r.status);return r.text()})]);
+      const m=h.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/);if(!m)throw new Error('não achei os dados no painel de vendas');
+      const d=JSON.parse(m[1]),rts=mgRotas();
+      MGD.tarefas=d.t.filter(a=>rts.includes(String(d.rotas[a[0]][2]))).map(a=>({rt:String(d.rotas[a[0]][2]),cod:String(a[1]),nome:a[2],tipo:a[4],mis:MG_MIS[a[4]]||'Missão',pc:mgPc(a[5]),prod:a[6],pq:a[9],arg:d.args[a[10]]||''}));
+      const L=mgCsv(c),hd=L[0].map(x=>normCol(x)),col=n=>hd.findIndex(x=>x===n||x.includes(n));
+      const jc=col('codigo cliente'),jp=col('cod produto'),jr=col('realizado ate ontem'),jo=col('online'),ju=col('atualizado em');
+      const done={};let em='';
+      L.slice(1).forEach(r=>{const k=String(r[jc]||'').replace(/\D/g,'').replace(/^0+/,'')+'|'+mgPc(r[jp]);
+        if((parseFloat(String(r[jr]||'0').replace(',','.'))||0)>0||String(r[jo]).trim()==='1')done[k]=1;if(!em&&ju>=0&&r[ju])em=r[ju]});
+      MGD.done=done;MGD.realEm=em;
+      /* a missão publicada (se já existe): a situação de cada tarefa na hora de publicar e as respostas dos desenvolvedores */
+      const lista=((await rpc('pesquisas')).pesquisas||[]).filter(p=>String(p.nome||'').startsWith('Desafio Q4'));
+      const p=lista.find(x=>x.status==='ativa')||lista[0];MGD.missao=p||null;MGD.ini=null;MGD.resp={};
+      if(p){const j=await rpc('pesquisa_dados',{p_id:p.id,p_versao:null,p_desde:null});
+        if(j&&j.pesquisa){MGD.pid=p.id;const ini={};MGD.cods={};(j.clientes||[]).forEach(cl=>MGD.cods[String(cl.cod)]=1);
+          (j.clientes||[]).forEach(cl=>{const mg=(cl.dados||{}).mg;
+            if(mg&&Array.isArray(mg.t))mg.t.forEach(t=>{if(t.i)ini[cl.cod+'|'+t.pc]=1});
+            else if(/^Concluída pelo CV/i.test(cl.seg||''))MGD.tarefas.filter(t=>t.cod===String(cl.cod)).forEach(t=>ini[t.cod+'|'+t.pc]=1)});
+          MGD.ini=ini;(j.respostas||[]).forEach(r=>MGD.resp[String(r.cod)]=r);
+          MGD.vend={};(j.clientes||[]).forEach(cl=>{const rt=((cl.dados||{}).mg||{}).rt;if(rt&&cl.consultor&&!MGD.vend[rt])MGD.vend[rt]=cl.consultor})}}
+      MGD.estado='ok';MGD.erro='';
+    }catch(e){if(e.semSessao)throw e;MGD.estado='erro';MGD.erro=e.message}
+    finally{MGD.quando=Date.now();MGD.lendo=null}
+    if(MOD==='mguiada'&&!['INPUT','SELECT'].includes(document.activeElement.tagName))pintaMain();
+  })().catch(e=>{if(e&&e.semSessao)sessaoCaiu()});
+  return MGD.lendo;
+}
+/* ---------- o plano de visitas ---------- */
+const MG_DS={seg:1,ter:2,qua:3,qui:4,sex:5};
+const mgIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const mgDt=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d)};
+function mgPlano(base){
+  const datas=[];for(let d=mgDt(MG_CFG.inicio);d<=mgDt(MG_CFG.prazo);d.setDate(d.getDate()+1)){const w=d.getDay(),i=mgIso(d);if(w>0&&w<6&&!MG_CFG.feriados.includes(i))datas.push(i)}
+  const wd=iso=>mgDt(iso).getDay(),rts=mgRotas(),T=MGD.tarefas,porCod={};T.forEach(t=>(porCod[t.cod]=porCod[t.cod]||[]).push(t));
+  const carga={},soma=(l,i)=>{carga[l]=carga[l]||{};carga[l][i]=(carga[l][i]||0)+1},cg=(l,i)=>(carga[l]||{})[i]||0;
+  const cli=[],fora=[],semCoord=[];
+  base.forEach(c=>{
+    const rt=String(c.rotaAtual||c.campos['Rota Atual']||'').trim();if(!rts.includes(rt))return;
+    const ts=porCod[c.cod]||[];if(!ts.length){fora.push(c);return}
+    if(c.lat==null||c.lon==null)semCoord.push(c);
+    const feitas=ts.filter(t=>MGD.done[t.cod+'|'+t.pc]).length;
+    /* dias do vendedor → dias do desenvolvedor: a véspera primeiro, depois dois dias antes, por fim o mesmo dia */
+    const dv=String(c.campos['Dia Visita']||'').split('-').map(x=>MG_DS[normCol(x).slice(0,3)]).filter(Boolean);
+    const pref=[];[1,2,0].forEach(k=>dv.forEach(v=>{const w=((v-1-k+5)%5)+1;if(!pref.includes(w))pref.push(w)}));
+    cli.push({c,rt,dev:mgDevDaRota(rt),ts,feitas,cv:feitas===ts.length,pref:pref.length?pref:[1,2,3,4,5],d1:null,d2:null});
+  });
+  /* 1ª visita (de 14 a 23/12) e retorno uma semana depois, escolhidos juntos para nenhum dia passar de 20 visitas:
+     tenta a véspera do vendedor, depois dois dias antes, por fim o mesmo dia; quem tem menos opção escolhe primeiro */
+  const sem1=datas.filter(i=>i<=MG_CFG.fim1);
+  /* retorno: pelo menos uma semana depois, num dia possível (de preferência a véspera do vendedor), o menos cheio */
+  const ret=(x,d1)=>{const ok=datas.filter(j=>(mgDt(j)-mgDt(d1))>=7*864e5),bom=ok.filter(j=>x.pref.includes(wd(j)));
+    const l=(bom.length?bom:ok).slice().sort((p,q)=>cg(x.dev,p)-cg(x.dev,q)||x.pref.indexOf(wd(p))-x.pref.indexOf(wd(q))||p.localeCompare(q));
+    if(l.length)return l[0];const perto=datas.filter(j=>(mgDt(j)-mgDt(d1))>=4*864e5);return perto.sort((p,q)=>cg(x.dev,p)-cg(x.dev,q))[0]||null};
+  cli.filter(x=>!x.cv).sort((a,b)=>a.pref.length-b.pref.length||a.rt.localeCompare(b.rt)).forEach(x=>{
+    let best=null;
+    x.pref.forEach((w,rank)=>sem1.filter(i=>wd(i)===w).forEach(d1=>{const d2=ret(x,d1),sc=Math.max(cg(x.dev,d1),d2?cg(x.dev,d2):0);
+      const cabe=sc<MG_CFG.cap,k=[cabe?0:1,cabe?rank:sc,sc,d1];if(!best||mgMenor(k,best.k))best={k,d1,d2}}));
+    if(!best){const d1=sem1.sort((a,b)=>cg(x.dev,a)-cg(x.dev,b))[0];best={d1,d2:ret(x,d1)}}
+    x.d1=best.d1;x.d2=best.d2;soma(x.dev,x.d1);if(x.d2)soma(x.dev,x.d2)});
+  /* os já concluídos pelo CV entram na missão (visão total da rota), sem visita marcada */
+  /* ordem do dia: o vizinho mais perto, começando pelo mais ao norte */
+  const porDia={};cli.forEach(x=>{const k=x.dev+'|'+(x.d1||'cv');(porDia[k]=porDia[k]||[]).push(x)});
+  Object.values(porDia).forEach(l=>{const r=[],rest=l.slice().sort((a,b)=>(b.c.lat||0)-(a.c.lat||0));let at=rest.shift();while(at){r.push(at);
+      rest.sort((a,b)=>Math.hypot((a.c.lat||0)-(at.c.lat||0),(a.c.lon||0)-(at.c.lon||0))-Math.hypot((b.c.lat||0)-(at.c.lat||0),(b.c.lon||0)-(at.c.lon||0)));at=rest.shift()}
+    r.forEach((x,i)=>x.ord=i+1)});
+  return {datas,cli,fora,semCoord,carga,tarefasSemBase:T.filter(t=>!cli.some(x=>x.c.cod===t.cod)).length};
+}
+const mgMenor=(a,b)=>{for(let i=0;i<a.length;i++){if(a[i]<b[i])return true;if(a[i]>b[i])return false}return false};
+const mgDM=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'';
+function mgSeg(x){
+  if(x.cv)return 'Concluída pelo CV';
+  if(x.feitas)return x.feitas+' de '+x.ts.length+' concluída pelo CV';
+  return [...new Set(x.ts.map(t=>t.mis.replace(' · pedido no BandToGo','')))].join(' + ');
+}
+function mgCliente(x,P){
+  const c=x.c,campos={};Object.keys(c.campos).forEach(k=>{if(!/^miss[aã]o$|produto miss/i.test(normCol(k))&&!/^MISS/i.test(k))campos[k]=c.campos[k]});
+  const fd=fichaDe({campos,telVend:c.telVend});
+  const linhas=[];x.ts.forEach((t,i)=>{const n=x.ts.length>1?' '+(i+1):'';
+    linhas.push(['Missão'+n,t.tipo===3?t.mis:t.mis+' · '+t.prod],['Por que este cliente'+n,t.pq||''],['Argumento'+n,t.arg||''],
+      ['Situação no início'+n,MGD.done[t.cod+'|'+t.pc]?'Concluída pelo vendedor (CV) antes do desenvolvedor':'Pendente: é o que o desenvolvedor vai buscar']);});
+  linhas.push(['Meta da rota '+x.rt,MG_CFG.meta+' tarefas concluídas até '+mgDM(MG_CFG.prazo)]);
+  const di=P.datas.indexOf(x.d1)+1;
+  return {cod:c.cod,nome:c.nome,lat:c.lat,lon:c.lon,
+    rota:x.d1?'Dia '+di+' · '+mgDM(x.d1)+(x.d2?' e '+mgDM(x.d2):''):'Concluída pelo CV · sem visita marcada',
+    bairro:String(x.ord||0).padStart(2,'0')+' · '+(c.bairro||''),cidade:c.cidade,seg:mgSeg(x),
+    consultor:c.vendedor,sv:c.sv,gc:c.gc,dev:x.dev,
+    dados:{grupos:[['Missão Guiada · rota '+x.rt,linhas]].concat(fd.grupos),whatsConsultor:fd.whatsConsultor,
+      mg:{rt:x.rt,t:x.ts.map(t=>({mis:t.mis,pc:t.pc,prod:t.prod,i:MGD.done[t.cod+'|'+t.pc]?1:0}))}}};
+}
+async function mgPublica(){
+  const P=MGD.plano;if(!P)return;
+  const n=P.cli.length;
+  if(!confirm('Publicar "'+MG_CFG.nome+'" para o app?\n\n'+n+' clientes em 10 rotas, de '+mgDM(MG_CFG.inicio)+' a '+mgDM(MG_CFG.prazo)+'.\n'+
+    'Vira a missão principal de Digital no app na próxima sincronização (a de Aparecida continua, em segundo lugar).\n'+
+    'O que já está concluído agora fica marcado como "Concluída pelo CV".\n\nIsto vai para a produção na hora.'))return;
+  MGD.publicando=true;pintaMain();
+  try{
+    await mgCarrega();MGD.plano=mgPlano(MGD.base);                 /* o realizado de agora: é a foto do "antes" */
+    await carregaFormularios();
+    let f=(FMD.lista||[]).find(x=>x.nome===MG_CFG.form),form,perg;
+    if(f){form=f.id;perg=f.perguntas}else{const j=await rpc('formulario_salvar',{p_formulario:{nome:MG_CFG.form,perguntas:PERG_MG}});form=j.id;perg=PERG_MG;await carregaFormularios()}
+    const clientes=MGD.plano.cli.map(x=>mgCliente(x,MGD.plano));
+    const j=await rpc('pesquisa_publicar',{p_pesquisa:{nome:MG_CFG.nome,escopo:'Digital · Desafio Q4 · 10 rotas de vendedor',formulario:form,perguntas:perg,manter:true,clientes}});
+    const fr=(await rpc('frentes')).frentes||[];
+    await rpc('frentes_salvar',{p_frentes:[{id:j.id,inicio:MG_CFG.inicio,prazo:MG_CFG.prazo,ordem:1}].concat(fr.filter(x=>x.id!==j.id).map((x,i)=>({id:x.id,inicio:x.inicio,prazo:x.prazo,ordem:i+2})))});
+    MGD.base=null;MGD.plano=null;FRD.estado='';DSP.quando=0;
+    await Promise.all([carregaPesquisa(true),carregaFrentes()]);MGD.quando=0;await mgCarrega();
+    toast('Missão Guiada publicada: '+clientes.length+' clientes');
+  }catch(e){if(e.semSessao)return sessaoCaiu();alert('Não consegui publicar: '+e.message)}
+  finally{MGD.publicando=false;pintaMain()}
+}
+/* ---------- a tela ---------- */
+function mGuiada(){
+  const t='Missão Guiada',sub='Desafio Q4 · dezembro · meta de '+MG_CFG.meta+' tarefas concluídas por rota';
+  if(CAT!=='todas'&&!/^digital$/i.test(nomeCat()))return cab(t,sub)+'<div class="corpo"><div class="vazio">A Missão Guiada é um pilar de Digital. Escolha Digital no alto da tela.</div></div>';
+  if(!MGD.lendo&&(!MGD.estado||Date.now()-MGD.quando>120000))mgCarrega();
+  if(!MGD.estado)return cab(t,'Carregando…')+'<div class="corpo"><div class="carregando">Buscando as tarefas e o realizado no painel de vendas</div></div>';
+  if(MGD.estado==='erro')return cab(t,sub)+'<div class="corpo"><div class="aviso">Não consegui ler o painel de vendas da Missão Guiada: '+esc(MGD.erro)+'</div></div>';
+  const T=MGD.tarefas,ini=MGD.ini,pub=!!MGD.missao;
+  const rot=mgRotas().map(rt=>{const ts=T.filter(t=>t.rt===rt),feitas=ts.filter(t=>MGD.done[t.cod+'|'+t.pc]);
+    const dele=t=>MGD.cods&&MGD.cods[t.cod]&&!ini[t.cod+'|'+t.pc];
+    const antes=ini?feitas.filter(t=>!dele(t)):feitas,depois=ini?feitas.filter(dele):[];
+    const comVis=depois.filter(t=>MGD.resp[t.cod]);const vb=(MGD.base||[]).find(c=>String(c.rotaAtual)===rt),vend=vb?{vendedor:vb.vendedor}:(MGD.vend&&MGD.vend[rt]?{vendedor:MGD.vend[rt]}:null);
+    return {rt,dev:mgDevDaRota(rt),ts,feitas,antes,depois,comVis,falta:Math.max(0,MG_CFG.meta-feitas.length),vend:vend?vend.vendedor:''}});
+  const devs=MG_CFG.grupos.map(g=>{const l=mgLogin(g),rs=rot.filter(r=>r.dev===l);
+    return {l,rs,bat:rs.filter(r=>!r.falta).length,falta:rs.reduce((a,r)=>a+r.falta,0),feitas:rs.reduce((a,r)=>a+r.feitas.length,0),
+      depois:rs.reduce((a,r)=>a+r.depois.length,0),comVis:rs.reduce((a,r)=>a+r.comVis.length,0),tar:rs.reduce((a,r)=>a+r.ts.length,0),
+      visitados:Object.values(MGD.resp).filter(r=>(r.devLogin||'')===l).length}});
+  const cards='<div class="mgdevs">'+devs.map(d=>'<div class="cartao mgdv"><div class="h">'+dsQuem(d.l)+'<span class="qt"><b>'+d.bat+'</b> de 5 rotas na meta</span></div>'+
+      '<div class="mini"><div><span>Faltam para a meta</span><b>'+fmt(d.falta)+'</b><small>tarefas nas 5 rotas</small></div>'+
+      '<div><span>Concluídas</span><b>'+fmt(d.feitas)+'</b><small>de '+fmt(d.tar)+' tarefas</small></div>'+
+      '<div><span>Depois do início</span><b>'+(pub?fmt(d.depois):'—')+'</b><small>'+(pub?fmt(d.comVis)+' em clientes que ele visitou':'começa quando publicar')+'</small></div>'+
+      '<div><span>Clientes visitados</span><b>'+(pub?fmt(d.visitados):'—')+'</b><small>na Missão Guiada</small></div></div>'+
+      '<div class="mgrts">'+d.rs.map(r=>'<span class="'+(r.falta?'':'ok')+'">'+r.rt+'</span>').join('')+'</div></div>').join('')+'</div>';
+  const pc=v=>v/35*100;
+  const linhas=rot.map(r=>{const n=r.ts.length||35,w=v=>(v/n*100).toFixed(2)+'%';
+    return '<tr><td><b>Rota '+r.rt+'</b>'+(r.vend?'<small>'+esc(r.vend)+'</small>':'')+'</td><td>'+dsQuem(r.dev)+'</td>'+
+      '<td class="num">'+fmt(r.ts.length)+'</td><td class="num">'+fmt(r.antes.length)+'</td><td class="num"><b style="color:var(--verde)">'+(pub?fmt(r.depois.length):'—')+'</b></td>'+
+      '<td class="num"><b>'+fmt(r.feitas.length)+'</b> / '+MG_CFG.meta+'</td>'+
+      '<td style="min-width:220px"><div class="mgbar"><i class="a" style="width:'+w(r.antes.length)+'"></i><i class="d" style="width:'+w(r.depois.length)+'"></i><em style="left:'+w(MG_CFG.meta)+'"></em></div></td>'+
+      '<td class="num">'+(r.falta?'<span class="selo a">faltam '+r.falta+'</span>':'<span class="selo v">meta batida</span>')+'</td></tr>'}).join('');
+  const tab='<div class="cartao"><div class="tt"><h2>As 10 rotas</h2><span>realizado do painel de vendas'+(MGD.realEm?' · atualizado em '+esc(MGD.realEm):'')+'</span></div>'+
+    '<div class="rolagem" style="max-height:none"><table class="tab"><thead><tr><th>Rota e vendedor</th><th>Desenvolvedor</th><th class="num">Tarefas</th><th class="num">Concluídas pelo CV<br>antes do início</th><th class="num">Concluídas depois<br>do início</th><th class="num">Total / meta</th><th>Progresso até a meta</th><th class="num"></th></tr></thead><tbody>'+linhas+'</tbody></table></div>'+
+    '<div class="dsleg" style="padding:0 16px 14px"><span><i style="background:#94A3B8"></i>Concluídas pelo CV antes do início (situação na hora de publicar)</span><span><i style="background:#16A34A"></i>Concluídas depois do início</span><span><i style="background:#0F1012;width:3px"></i>Meta: '+MG_CFG.meta+' tarefas</span></div></div>';
+  /* preparar e publicar */
+  let prep='';
+  if(!pub){
+    const P=MGD.plano;
+    let corpo='<p style="margin:0 0 10px">Envie a base da Missão Guiada (a planilha com Cód. Cliente, Rota Atual, Dia Visita, endereço e GPS). Ela é lida aqui no navegador e só vai para o banco quando você clicar em publicar.</p>'+
+      '<label class="bt"><input type="file" id="mgarq" accept=".xlsx,.xls,.csv" hidden>'+(MGD.lendoBase?'Lendo…':P?'Trocar a planilha':'Escolher a planilha')+'</label>';
+    if(P){
+      const porDev=MG_CFG.grupos.map(g=>{const l=mgLogin(g),cs=P.cli.filter(x=>x.dev===l);
+        const dias=P.datas.map(i=>{const p=cs.filter(x=>x.d1===i).length,r=cs.filter(x=>x.d2===i).length;return {i,p,r,t:p+r}});
+        return '<div class="mgpl"><div class="h">'+dsQuem(l)+'<small>'+fmt(cs.length)+' clientes · '+fmt(cs.filter(x=>!x.cv).length)+' pendentes · '+fmt(cs.filter(x=>x.cv).length)+' concluídos pelo CV</small></div>'+
+          '<table class="tab"><thead><tr><th>Dia</th><th class="num">1ª visita</th><th class="num">Retorno</th><th class="num">Total de visitas</th></tr></thead><tbody>'+
+          dias.filter(d=>d.t).map(d=>'<tr><td>'+['dom','seg','ter','qua','qui','sex','sáb'][mgDt(d.i).getDay()]+' '+mgDM(d.i)+'</td><td class="num">'+d.p+'</td><td class="num">'+d.r+'</td><td class="num"><b'+(d.t>MG_CFG.cap?' style="color:var(--verm-esc)"':'')+'>'+d.t+'</b></td></tr>').join('')+'</tbody></table></div>'}).join('');
+      corpo+='<div class="info" style="margin:12px 0">'+fmt(P.cli.length)+' clientes da base nas 10 rotas. '+
+        (P.fora.length?fmt(P.fora.length)+' cliente(s) da planilha sem tarefa no painel de vendas ficam de fora. ':'')+
+        (P.tarefasSemBase?fmt(P.tarefasSemBase)+' tarefa(s) do painel são de clientes que não estão na planilha: contam no resultado da rota, mas não entram na rota do desenvolvedor. ':'')+
+        (P.semCoord.length?'<b>'+fmt(P.semCoord.length)+' cliente(s) sem GPS.</b> ':'')+
+        'O desenvolvedor visita na véspera do dia de visita do vendedor; os pendentes têm 1ª visita de '+mgDM(MG_CFG.inicio)+' a '+mgDM(MG_CFG.fim1)+' e retorno pelo menos uma semana depois, no máximo '+MG_CFG.cap+' visitas por dia. Os já concluídos pelo CV entram na missão com a etiqueta "Concluída pelo CV", sem visita marcada.</div>'+
+        '<div class="grade2c">'+porDev+'</div>'+
+        '<div style="margin-top:14px;display:flex;gap:10px;align-items:center"><button id="mgpub" class="bt verm"'+(MGD.publicando?' disabled':'')+'>'+(MGD.publicando?'Publicando…':'Publicar a Missão Guiada no app')+'</button>'+
+        '<span style="font-size:12.5px;color:var(--ink2)">A situação "Concluída pelo CV" é tirada do realizado no momento em que você clicar.</span></div>';
+    }
+    prep='<div class="cartao"><div class="tt"><h2>Preparar e publicar</h2><span>a missão ainda não foi publicada</span></div><div class="cc">'+corpo+'</div></div>';
+  }
+  return cab(t,sub+(pub?' · publicada: '+esc(MGD.missao.nome):' · ainda não publicada'),'<button class="bt" id="mgatu">Atualizar realizado</button>')+
+    '<div class="corpo">'+cards+tab+prep+
+    '<div class="info">Rafael: rotas '+MG_CFG.grupos[0].rotas.join(', ')+' (Goiânia centro) · Yucannã: rotas '+MG_CFG.grupos[1].rotas.join(', ')+' (Trindade e Goiânia norte). '+
+    'Tarefa concluída = o item entrou no pedido (realizado até ontem ou online), como no painel de vendas. A meta do desenvolvedor é as 5 rotas dele baterem '+MG_CFG.meta+' tarefas até '+mgDM(MG_CFG.prazo)+'.</div></div>';
+}
+liga.mguiada=()=>{
+  if($('mgatu'))$('mgatu').onclick=()=>{MGD.quando=0;mgCarrega().then(()=>toast('Realizado atualizado'))};
+  if($('mgarq'))$('mgarq').onchange=async e=>{const f=e.target.files[0];if(!f)return;MGD.lendoBase=true;pintaMain();
+    try{MGD.base=await leBase(f);MGD.plano=mgPlano(MGD.base);if(!MGD.plano.cli.length)throw new Error('nenhum cliente das 10 rotas nesta planilha')}
+    catch(x){MGD.base=null;MGD.plano=null;alert('Não consegui ler a planilha: '+x.message)}
+    finally{MGD.lendoBase=false;pintaMain()}};
+  if($('mgpub'))$('mgpub').onclick=mgPublica;
 };
 
 /* ---------------- módulo: Funil de conversão ---------------- */

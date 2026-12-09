@@ -516,6 +516,7 @@ body.comacao #toast{bottom:calc(env(safe-area-inset-bottom) + 108px)}
 .pm{flex:1;min-width:0}.pn{font-weight:800;font-size:14.5px;line-height:1.25}
 .pt{display:flex;gap:6px;align-items:center;margin:5px 0 4px;flex-wrap:wrap}
 .pt .sg{background:#EEF4FF;color:#1D4ED8;border-radius:7px;padding:2px 7px;font-size:11.5px;font-weight:700}
+.pt .sg.cv{background:#DCFCE7;color:#166534}
 .pt .cd{display:inline-flex;gap:4px;align-items:center;border:0;background:#FFF7E6;color:#8A5A00;border-radius:7px;padding:2px 7px;font:700 12px var(--sans,system-ui)}
 .pt .cd svg{width:13px;height:13px}
 .pi{font-size:12.5px;color:var(--ink2);line-height:1.4}
@@ -674,7 +675,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.4.0';
+const VERSAO='3.5.0';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -4400,7 +4401,7 @@ function pqCartao(c){
       ?'<b>'+fmtKm(c.dGps)+'</b><span>de você</span><small>'+seta+PONTOS[Math.round(c.rumo/45)%8]+' · '+tempoAte(c.dGps)+'</small>'
       :'<span>Rota</span><b style="color:var(--ink)">'+esc(c.rota||'—')+'</b>')+'</div>'+
     '<div class="pm"><div class="pn">'+esc(c.nome)+'</div>'+
-      '<div class="pt">'+selo+(c.seg?'<span class="sg">'+esc(c.seg)+'</span>':'')+
+      '<div class="pt">'+selo+(c.seg?'<span class="sg'+(/concluída pelo cv/i.test(c.seg)?' cv':'')+'">'+esc(c.seg)+'</span>':'')+
         '<button class="cd" onclick="copiaCod(\''+cod+'\')" aria-label="Copiar código">'+svg('chave',1.9)+cod+'</button></div>'+
       (c.consultor?'<div class="pi">Consultor de vendas: <strong style="color:var(--ink)">'+esc(c.consultor)+'</strong></div>':'')+
       '<div class="pi" style="color:var(--ink3)">'+esc([temGps&&c.rota?'Rota '+c.rota:'',c.endereco||c.bairro,c.cidade].filter(Boolean).join(' · '))+'</div>'+
