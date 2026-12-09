@@ -315,6 +315,31 @@ main{overflow-y:auto;min-width:0}
 .tab.dsgr .ini{border-left:1px solid var(--linha)}
 .tab.dsgr td.num{white-space:nowrap}
 .sopdf{display:none}
+/* Desempenho: visão do dia */
+.dsk b small{font-size:15px;color:var(--ink2);font-weight:700}
+.dscmp{font-size:11.5px;font-weight:700;color:var(--ink2);margin-top:2px}.dscmp.bom{color:var(--verde)}.dscmp.ruim{color:var(--verm-esc)}
+.dsdias{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.dsdv{padding:14px 16px;box-shadow:none}
+.dsdv .h{display:flex;align-items:center;gap:8px}.dsdv .h .qt{margin-left:auto;color:var(--ink2);font-size:13px}.dsdv .h .qt b{font-size:24px;color:var(--ink);font-weight:800}
+.dsdv .trk.meta{height:16px;margin-top:8px}
+.dsdv .mt{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);margin-top:4px}
+.dsdv .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;margin-top:12px;border-top:1px solid #F0F1F3;padding-top:10px}
+.dsdv .mini span{display:block;font-size:11.5px;color:var(--ink2);font-weight:700}.dsdv .mini b{font-size:17px;font-weight:800}.dsdv .mini b small{font-size:12px;color:var(--ink2)}
+.dsdv .mini small{display:block;font-size:11.5px;color:var(--ink2)}.dsdv .mini b small{display:inline;font-size:12px}
+.dsdv .mini small i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 4px}
+.dsreg{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid #F0F1F3}
+.dsreg .q small{display:block;color:var(--ink2);font-size:12px;margin:3px 0 0 27px}
+.dsreg .ch{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.dsreg .chp{border:0;border-radius:7px;color:#fff;font:700 12px/1 system-ui,sans-serif;padding:6px 7px;cursor:pointer;font-variant-numeric:tabular-nums}
+.dsreg .chp.pu{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.dsreg .chp em{font-style:normal;font-weight:600;opacity:.85;margin-right:4px;font-size:10.5px}
+.dsreg .gap{font-size:11px;font-weight:700;color:#B45309;border:1.5px dashed #F5A524;border-radius:7px;padding:4px 7px}
+.dsreg .vz{color:var(--ink3);font-size:13px}
+.dsg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.dsg3 .tab td.num small{white-space:nowrap}
+@media(max-width:1100px){.dsg3{grid-template-columns:1fr}}
+@media print{body.pdfds .dsg3{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.pdfds .dsdias{grid-template-columns:repeat(2,minmax(0,1fr))}body.pdfds .dsg3 .cartao{break-inside:auto}}
+
 @media print{
   @page{size:A4 landscape;margin:9mm}
   body.pdfds{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -642,7 +667,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.6.1';
+const VERSAO='2.7.0';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -2485,7 +2510,7 @@ function dsMonta(){
       const x={pid:id,cod:r.cod,nome:(c&&c.nome)||r.nome||('Cliente '+r.cod),dev:r.devLogin||(c&&c.dev)||'',data:r.data,dt,hora:r.hora||'',sit,g,
         dur:r.duracao_seg?Math.max(1,Math.round(r.duracao_seg/60)):null,dist:r.dist==null||r.dist===''?null:+r.dist,
         gps:r.gps_lat!=null&&r.gps_lat!=='',pos,valor:q.val&&pos&&(pos==='app'||pos==='cons')&&isFinite(+a[q.val.k])?+a[q.val.k]:null,
-        app,cad:cadT?/^sim/i.test(cadT):null,
+        app,cad:cadT?/^sim/i.test(cadT):null,cadT,volta:a.volta_quando||'',
         fora:!!(c&&c.datas.length&&!c.datas.some(d=>+d===+dt)),tent:r.tentativas||1};
       reg.push(x);if(c)c.reg=x;
       if(g==='feita'&&(!FDP.dev||x.dev===FDP.dev)){
@@ -2497,10 +2522,12 @@ function dsMonta(){
   });
   /* período: vale para os registros (produtividade, status, positivação...). A cobertura é sempre até hoje. */
   let de=null;
+  let ate=null;
   if(FDP.per==='hoje')de=hj;
+  else if(FDP.per==='ontem'){de=new Date(hj);de.setDate(de.getDate()-1);ate=de}
   else if(FDP.per==='7'){de=new Date(hj);de.setDate(de.getDate()-6)}
   else if(FDP.per==='semana'){de=new Date(hj);de.setDate(de.getDate()-((de.getDay()+6)%7))}
-  const regP=reg.filter(x=>(!de||x.dt>=de));
+  const regP=reg.filter(x=>(!de||x.dt>=de)&&(!ate||x.dt<=ate));
   return {ids,cli,reg,regP,de,hj,temPos,temApp,temCad,temVal,voz};
 }
 function dsPorDev(M,login){
@@ -2548,13 +2575,15 @@ function mDesemp(){
   const T=L.reduce((t,x)=>{['visit','atras','falta'].forEach(k=>t[k]+=x[k]);t.cart+=x.cs.length;t.feitaC+=x.n.feita;t.reg+=x.rs.length;t.feitas+=x.feitas.length;
     t.pos+=x.pos.length;t.posS+=x.posS.length;t.valor+=x.valor;t.apps+=x.apps.length;t.usa+=x.usa;t.cadSim+=x.cadSim;t.cads+=x.cads.length;t.perto+=x.perto;t.comDist+=x.comDist;t.vis+=x.rs.length;t.fech+=(x.sit.nao_existe||0);t.aus+=(x.sit.ausente||0)+(x.sit.funcionario||0);return t},
     {visit:0,atras:0,falta:0,cart:0,feitaC:0,reg:0,feitas:0,pos:0,posS:0,valor:0,apps:0,usa:0,cadSim:0,cads:0,perto:0,comDist:0,vis:0,fech:0,aus:0});
-  const perTxt={missao:'desde o início da missão',hoje:'hoje','7':'nos últimos 7 dias',semana:'nesta semana'}[FDP.per];
+  const perTxt={missao:'desde o início da missão',hoje:'hoje',ontem:'ontem','7':'nos últimos 7 dias',semana:'nesta semana'}[FDP.per];
   const opMis='<option value="ativas"'+(FDP.mis==='ativas'?' selected':'')+'>Missões ativas</option><option value="todas"'+(FDP.mis==='todas'?' selected':'')+'>Todas as missões</option>'+
     DSP.lista.map(p=>'<option value="'+esc(p.id)+'"'+(FDP.mis===p.id?' selected':'')+'>'+esc(p.nome)+(p.status==='ativa'?'':' · encerrada')+'</option>').join('');
   const filtros='<div class="filtros"><label>Missão<select id="dsmis">'+opMis+'</select></label>'+
-    '<label>Período<select id="dsper">'+[['missao','Missão inteira'],['hoje','Hoje'],['semana','Esta semana'],['7','Últimos 7 dias']].map(([k,t])=>'<option value="'+k+'"'+(FDP.per===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+    '<label>Período<select id="dsper">'+[['missao','Missão inteira'],['hoje','Hoje'],['ontem','Ontem'],['semana','Esta semana'],['7','Últimos 7 dias']].map(([k,t])=>'<option value="'+k+'"'+(FDP.per===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
     '<div class="dsdevs" role="group" aria-label="Desenvolvedor"><button class="bt peq" data-dsdev="" aria-pressed="'+(!FDP.dev)+'">Todos</button>'+
       logins.map(l=>'<button class="bt peq dsdevb" data-dsdev="'+esc(l)+'" aria-pressed="'+(FDP.dev===l)+'">'+dsQuem(l)+'</button>').join('')+'</div></div>';
+  /* Hoje e Ontem: a visão do dia, contra a meta de 20 clientes por desenvolvedor */
+  if(FDP.per==='hoje'||FDP.per==='ontem')return dsDia(M,ver,filtros,titulo);
 
   /* topo: um número por pilar */
   const kp=(v,t,d,cor,barra)=>'<div class="dsk"><span class="t">'+t+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b>'+(barra!=null?'<span class="br"><i style="width:'+Math.min(100,barra)+'%"></i></span>':'')+'<span class="d">'+d+'</span></div>';
@@ -2647,17 +2676,106 @@ function mDesemp(){
     '<div><h3 class="dsh3">'+esc(V.nuT||'Por que não usa o app')+'</h3>'+(V.nuBase?barras(V.nu,V.nuBase,'#1E6FD9'):'<div class="vazio">Sem respostas.</div>')+'</div></div></div>':'';
 
   const misTxt=FDP.mis==='ativas'?'missões ativas':FDP.mis==='todas'?'todas as missões':((DSP.lista.find(p=>p.id===FDP.mis)||{}).nome||'');
-  const pdfTxt='Filtros: '+misTxt+' · '+{missao:'missão inteira',hoje:'hoje','7':'últimos 7 dias',semana:'esta semana'}[FDP.per]+' · '+(FDP.dev?pqNomeDev(FDP.dev):'todos os desenvolvedores')+' · gerado em '+hojeBR()+' às '+horaSeg(Date.now()).slice(0,5);
+  const pdfTxt='Filtros: '+misTxt+' · '+{missao:'missão inteira',hoje:'hoje',ontem:'ontem','7':'últimos 7 dias',semana:'esta semana'}[FDP.per]+' · '+(FDP.dev?pqNomeDev(FDP.dev):'todos os desenvolvedores')+' · gerado em '+hojeBR()+' às '+horaSeg(Date.now()).slice(0,5);
   return cab(titulo,sub0+' · '+fmt(M.ids.length)+(M.ids.length===1?' missão':' missões')+'<span class="sopdf"><br>'+esc(pdfTxt)+'</span>',
       '<button class="bt" id="dspdf" title="Abre a janela de impressão: escolha Salvar como PDF">Exportar PDF</button>')+filtros+
     '<div class="corpo">'+topo+c3+c4+'<div class="grade2c">'+hj1u+c2+'</div>'+c8+c9+
     '<div class="info dsfim">Cada cliente conta pela última tentativa registrada: quem estava "voltar depois" e teve a pesquisa feita no retorno passa a contar como feita. '+
     'Efetivo = falou com o responsável. Positivação, valor e app vêm das respostas do formulário de cada missão. Distância = entre o GPS do celular no registro e o endereço do cliente.</div></div>';
 }
+/* ---------- Desempenho: visão do dia (período Hoje ou Ontem) ----------
+   Tudo medido contra a meta de 20 clientes por desenvolvedor por dia. Compara com a média dos dias
+   anteriores em campo da mesma missão. Cada cliente conta pela última tentativa: quem foi visitado
+   ontem e de novo hoje aparece só hoje. */
+const DS_META=20;
+const DS_ST5=[['efe','Efetivo',['falou'],'#16A34A'],['aus','Responsável ausente',['ausente','funcionario'],'#F5A524'],['fna','Fechado na hora',['fechado','noturno'],'#D97706'],
+  ['fpe','Fechado permanente',['nao_existe'],'#71717A'],['out','Outros',['novo_dono','recusou'],'#3F3F46']];
+const dsSt5=sit=>DS_ST5.find(g=>g[2].includes(sit))||DS_ST5[4];
+const DS_DSEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function dsConta(rs){
+  const o={n:rs.length,feitas:0,pos:0,posS:0,apps:0,usa:0,fech:0,aus:0,cad:0,g:{}};
+  DS_ST5.forEach(g=>o.g[g[0]]=0);
+  rs.forEach(x=>{o.g[dsSt5(x.sit)[0]]++;if(x.g==='feita')o.feitas++;if(x.pos){o.pos++;if(x.pos==='app'||x.pos==='cons')o.posS++}
+    if(x.app){o.apps++;if(x.app==='usa')o.usa++}if(x.sit==='nao_existe')o.fech++;if(x.sit==='ausente'||x.sit==='funcionario')o.aus++;if(x.cad)o.cad++});
+  return o;
+}
+function dsDia(M,ver,filtros,titulo){
+  const dia=new Date(M.hj);if(FDP.per==='ontem')dia.setDate(dia.getDate()-1);
+  const diaBR=String(dia.getDate()).padStart(2,'0')+'/'+String(dia.getMonth()+1).padStart(2,'0')+'/'+dia.getFullYear();
+  const R=M.reg.filter(x=>x.data===diaBR&&ver.includes(x.dev)),meta=DS_META*ver.length,T=dsConta(R);
+  /* dias anteriores em campo: média por desenvolvedor-dia (contagens) e taxa somada (percentuais) */
+  const P=M.reg.filter(x=>x.dt<dia&&ver.includes(x.dev)),dd=new Set(P.map(x=>x.dev+'|'+x.data)).size,A=dsConta(P);
+  const ehHoje=FDP.per==='hoje',quando=ehHoje?'hoje':'ontem';
+  const seta=(v,m,pp,pior)=>{if(m==null||!isFinite(m))return '<span class="dscmp">sem dias anteriores para comparar</span>';
+    const d=v-m;if(Math.abs(d)<(pp?0.5:0.5))return '<span class="dscmp">= na média'+(pp?' ('+fpct(m)+')':' ('+fmt1(m)+')')+'</span>';
+    const bom=pior?d<0:d>0;return '<span class="dscmp '+(bom?'bom':'ruim')+'">'+(d>0?'▲ ':'▼ ')+(pp?fmt1(Math.abs(d))+' p.p.':fmt1(Math.abs(d)))+' vs média '+(pp?fpct(m):fmt1(m))+'</span>'};
+  const pc=(a,b)=>b?a*100/b:null;
+  const mCnt=k=>dd?A[k]/dd*ver.length:null;
+  const kd=(v,t,d,cor,barra,cmp)=>'<div class="dsk"><span class="t">'+t+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b>'+(barra!=null?'<span class="br"><i style="width:'+Math.min(100,barra)+'%"></i></span>':'')+'<span class="d">'+d+'</span>'+cmp+'</div>';
+  const topo='<div class="dskpis">'+
+    kd(fmt(T.n)+'<small> de '+fmt(meta)+'</small>','Clientes visitados',dsPc(T.n,meta)+' da meta ('+DS_META+' por desenvolvedor)','',pc(T.n,meta),seta(T.n,mCnt('n')))+
+    kd(fmt(T.feitas)+'<small> de '+fmt(meta)+'</small>','Pesquisas feitas',dsPc(T.feitas,meta)+' da meta · falaram com o responsável','#0F7A52',pc(T.feitas,meta),seta(T.feitas,mCnt('feitas')))+
+    kd(M.temPos&&T.pos?dsPc(T.posS,T.pos):'—','Positivação',M.temPos?fmt(T.posS)+' pedidos em '+fmt(T.pos)+' pesquisas':'o formulário não pergunta','#1E6FD9',null,M.temPos&&T.pos?seta(pc(T.posS,T.pos),pc(A.posS,A.pos),1):'')+
+    kd(M.temApp&&T.apps?dsPc(T.usa,T.apps):'—','Usam o app B2B',M.temApp?fmt(T.usa)+' de '+fmt(T.apps)+' · '+fmt(T.cad)+' cadastros feitos':'o formulário não pergunta','',null,M.temApp&&T.apps?seta(pc(T.usa,T.apps),pc(A.usa,A.apps),1):'')+
+    kd(T.n?dsPc(T.fech,T.n):'—','Fechados permanentemente',fmt(T.fech)+' de '+fmt(T.n)+' visitados · não existem mais','#71717A',null,T.n?seta(pc(T.fech,T.n),pc(A.fech,A.n),1,1):'')+
+    kd(T.n?dsPc(T.aus,T.n):'—','Responsável ausente',fmt(T.aus)+' de '+fmt(T.n)+' visitados · ausente ou só funcionário','#B45309',null,T.n?seta(pc(T.aus,T.n),pc(A.aus,A.n),1,1):'')+'</div>';
+
+  /* produtividade do dia, um cartão por desenvolvedor */
+  const cards=ver.map(l=>{
+    const rs=R.filter(x=>x.dev===l),o=dsConta(rs),pv=P.filter(x=>x.dev===l),dv=new Set(pv.map(x=>x.data)).size,med=dv?pv.length/dv:null;
+    const bar=DS_ST5.map(g=>o.g[g[0]]?'<i title="'+g[1]+': '+o.g[g[0]]+'" style="width:'+(o.g[g[0]]/Math.max(DS_META,o.n)*100)+'%;background:'+g[3]+'"></i>':'').join('');
+    const mini=(t,v,s)=>'<div><span>'+t+'</span><b>'+v+'</b>'+(s?'<small>'+s+'</small>':'')+'</div>';
+    return '<div class="cartao dsdv"><div class="h">'+dsQuem(l)+'<span class="qt"><b>'+fmt(o.n)+'</b> de '+DS_META+'</span></div>'+
+      '<div class="trk meta">'+bar+'</div><div class="mt"><span>'+dsPc(o.n,DS_META)+' da meta</span>'+(med!=null?seta(o.n,med):'')+'</div>'+
+      '<div class="mini">'+mini('Pesquisas feitas',fmt(o.feitas)+'<small> de '+DS_META+'</small>')+
+        mini('Positivou',M.temPos&&o.pos?dsPc(o.posS,o.pos):'—',M.temPos?fmt(o.posS)+' de '+fmt(o.pos):'')+
+        mini('Usa o app',M.temApp&&o.apps?dsPc(o.usa,o.apps):'—',M.temApp?fmt(o.usa)+' de '+fmt(o.apps)+' · '+fmt(o.cad)+' cadastros':'')+
+        mini('Fechados perm.',o.n?dsPc(o.fech,o.n):'—',fmt(o.fech)+' de '+fmt(o.n))+
+        mini('Resp. ausente',o.n?dsPc(o.aus,o.n):'—',fmt(o.aus)+' de '+fmt(o.n))+
+        mini('Status',DS_ST5.filter(g=>o.g[g[0]]).length?'':'—',DS_ST5.filter(g=>o.g[g[0]]).map(g=>'<i style="background:'+g[3]+'"></i>'+o.g[g[0]]).join(' '))+'</div></div>'}).join('');
+  const legSt='<div class="dsleg">'+DS_ST5.map(g=>'<span><i style="background:'+g[3]+'"></i>'+g[1]+'</span>').join('')+'</div>';
+  const c1='<div class="cartao"><div class="tt"><h2>Produtividade do dia</h2><span>meta de '+DS_META+' clientes por desenvolvedor · barra = visitados, na cor do resultado</span></div><div class="cc"><div class="dsdias">'+cards+'</div>'+legSt+'</div></div>';
+
+  /* registros do dia: o horário de cada um, na cor do resultado */
+  const linhas=ver.map(l=>{
+    const rs=R.filter(x=>x.dev===l&&hm(x.hora)!=null).sort((a,b)=>hm(a.hora)-hm(b.hora));
+    if(!rs.length)return '<div class="dsreg"><div class="q">'+dsQuem(l)+'</div><div class="ch"><span class="vz">sem registro '+quando+'</span></div></div>';
+    let h='',ant=null;
+    rs.forEach((x,i)=>{const m=hm(x.hora),g=dsSt5(x.sit),pri=i===0,ult=i===rs.length-1;
+      if(ant!=null&&m-ant>=60)h+='<span class="gap">'+Math.floor((m-ant)/60)+'h'+String((m-ant)%60).padStart(2,'0')+' sem registro</span>';
+      h+='<button class="chp'+(pri||ult?' pu':'')+'" data-dspid="'+esc(x.pid)+'" data-dscod="'+esc(x.cod)+'" style="background:'+g[3]+'" title="'+esc(x.nome+' · '+g[1])+'">'+(pri?'<em>1º</em>':ult?'<em>último</em>':'')+esc(x.hora.slice(0,5))+'</button>';ant=m});
+    return '<div class="dsreg"><div class="q">'+dsQuem(l)+'<small>'+rs[0].hora.slice(0,5)+' às '+rs[rs.length-1].hora.slice(0,5)+' · '+rs.length+(rs.length===1?' registro':' registros')+'</small></div><div class="ch">'+h+'</div></div>'}).join('');
+  const c2='<div class="cartao"><div class="tt"><h2>Registros do dia</h2><span>cada horário na cor do resultado · clique para abrir a ficha</span></div><div class="cc">'+linhas+legSt+'</div></div>';
+
+  /* listas do dia */
+  const PER={manha:'de manhã',tarde:'à tarde',noite:'à noite',nao_sei:'não soube dizer'};
+  const sitNome=k=>((PQ_Q_CHEGADA.find(q=>q[0]==='situacao')||[0,0,0,[]])[3].find(o=>o[0]===k)||[k,k])[1];
+  const lista=(tt,sub2,rs,dir,vazio)=>'<div class="cartao"><div class="tt"><h2>'+tt+'</h2><span>'+fmt(rs.length)+' '+sub2+'</span></div>'+
+    (rs.length?'<div class="rolagem" style="max-height:330px"><table class="tab dslista"><tbody>'+rs.map(x=>'<tr class="clic" data-dspid="'+esc(x.pid)+'" data-dscod="'+esc(x.cod)+'"><td><b>'+esc(x.nome)+'</b><small>'+esc(x.cod)+' · '+esc(x.hora.slice(0,5))+' · '+esc(pqNomeDev(x.dev))+'</small></td><td class="num">'+dir(x)+'</td></tr>').join('')+'</tbody></table></div>':
+      '<div class="cc"><div class="vazio">'+vazio+'</div></div>')+'</div>';
+  const ord=a=>a.sort((x,y)=>String(y.hora).localeCompare(String(x.hora)));
+  const ret=ord(R.filter(x=>x.g==='voltar')),dep=ord(R.filter(x=>x.pos==='depois')),cad=ord(R.filter(x=>x.cadT));
+  const c3='<div class="dsg3">'+
+    lista('Retornos gerados',quando==='hoje'?'para voltar · a lista de amanhã':'para voltar',ret,x=>'<span class="selo a">'+esc(sitNome(x.sit))+'</span>'+(PER[x.volta]?'<small>voltar '+esc(PER[x.volta])+'</small>':''),'Nenhum retorno '+quando+'.')+
+    lista('Vai pedir depois','clientes para acompanhar até virar pedido',dep,()=>'<span class="selo b">vai pedir</span>',M.temPos?'Ninguém '+quando+'.':'O formulário não pergunta.')+
+    lista('Cadastros no app','clientes sem cadastro atendidos',cad,x=>'<span class="selo '+(x.cad?'v':'a')+'">'+esc(x.cadT)+'</span>',M.temCad?'Nenhum cliente sem cadastro '+quando+'.':'O formulário não pergunta.')+'</div>';
+
+  const dTxt=DS_DSEM[dia.getDay()]+', '+dsDM(dia);
+  const misTxt=FDP.mis==='ativas'?'missões ativas':FDP.mis==='todas'?'todas as missões':((DSP.lista.find(p=>p.id===FDP.mis)||{}).nome||'');
+  const pdfTxt='Fechamento do dia '+diaBR+' · '+misTxt+' · '+(FDP.dev?pqNomeDev(FDP.dev):'todos os desenvolvedores')+' · gerado em '+hojeBR()+' às '+horaSeg(Date.now()).slice(0,5);
+  return cab(titulo+' do dia','Visão do dia · '+dTxt+' · '+esc(nomeCat())+' · meta de '+DS_META+' clientes por desenvolvedor'+'<span class="sopdf"><br>'+esc(pdfTxt)+'</span>',
+      '<button class="bt" id="dspdf" title="Abre a janela de impressão: escolha Salvar como PDF">Fechamento do dia em PDF</button>')+filtros+
+    '<div class="corpo dsdiav">'+topo+c1+c2+c3+
+    '<div class="info dsfim">Setas: comparação com a média dos dias anteriores em campo desta missão (visitados e pesquisas: média por desenvolvedor; percentuais: taxa desses dias). '+
+    'Cada cliente conta pela última tentativa: quem foi visitado num dia e de novo depois aparece só no dia mais recente.</div></div>';
+}
+
 /* Exportar PDF: a janela de impressão do navegador, só com o conteúdo do Desempenho (sem menu nem filtros),
    em A4 deitado. O nome sugerido do arquivo sai do título da página. */
 function dsPdf(){
-  const t=document.title;document.title='Desempenho - '+(nomeCat()||'categoria')+' - '+hojeBR().replace(/\//g,'-');
+  const t=document.title,dia=FDP.per==='hoje'||FDP.per==='ontem';let d=hojeBR();
+  if(FDP.per==='ontem'){const o=new Date();o.setDate(o.getDate()-1);d=String(o.getDate()).padStart(2,'0')+'/'+String(o.getMonth()+1).padStart(2,'0')+'/'+o.getFullYear()}
+  document.title=(dia?'Fechamento do dia':'Desempenho')+' - '+(nomeCat()||'categoria')+' - '+d.replace(/\//g,'-');
   document.body.classList.add('pdfds');
   const volta=()=>{document.body.classList.remove('pdfds');document.title=t;window.removeEventListener('afterprint',volta)};
   window.addEventListener('afterprint',volta);setTimeout(()=>{window.print();setTimeout(volta,500)},50);
@@ -2668,7 +2786,7 @@ liga.desemp=()=>{
   $('dsmis').onchange=e=>{FDP.mis=e.target.value;pintaMain()};
   $('dsper').onchange=e=>{FDP.per=e.target.value;pintaMain()};
   document.querySelectorAll('[data-dsdev]').forEach(b=>b.onclick=()=>{FDP.dev=b.dataset.dsdev;pintaMain()});
-  document.querySelectorAll('tr[data-dscod]').forEach(tr=>tr.onclick=()=>avAbrePq(tr.dataset.dspid,tr.dataset.dscod));
+  document.querySelectorAll('[data-dscod]').forEach(tr=>tr.onclick=()=>avAbrePq(tr.dataset.dspid,tr.dataset.dscod));
 };
 
 /* ---------------- módulo: Funil de conversão ---------------- */
