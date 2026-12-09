@@ -263,6 +263,23 @@ main{overflow-y:auto;min-width:0}
 .avn{width:26px;height:26px;border-radius:50%;border:2px solid #fff;outline:2.5px solid transparent;display:flex;align-items:center;justify-content:center;
  font:800 11.5px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .avn.pq{border-radius:6px}
+/* número da parada na cor do desenvolvedor, com o primeiro nome do cliente ao lado */
+.avnw{position:relative;width:26px;height:26px}
+.avnw .avnome{position:absolute;left:30px;top:4px;white-space:nowrap;background:rgba(255,255,255,.96);border-radius:9px;padding:2px 7px 2px 6px;
+ font:800 11px/14px system-ui,sans-serif;color:inherit;box-shadow:0 1px 5px rgba(0,0,0,.28);border:1.5px solid currentColor;pointer-events:none}
+.avnw .avnome i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:0}
+/* o boneco do desenvolvedor: na trilha e, no mapa, onde ele está agora */
+.avico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:#fff;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+.avico svg{width:14px;height:14px;fill:currentColor}
+.faixa .qm b{display:flex!important;align-items:center;gap:7px}
+.avpes{position:relative;width:34px;height:34px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.avpes svg{width:19px;height:19px;fill:currentColor}
+.avpes:after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.avpes .st{position:absolute;right:-5px;top:-5px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.avpes .nm{position:absolute;left:50%;top:41px;transform:translateX(-50%);white-space:nowrap;background:currentColor;border-radius:8px;padding:1px 7px;font:800 11px/15px system-ui,sans-serif}
+.avpes .nm span{color:#fff}
+.avleg .ps{display:inline-flex;width:16px;height:16px;border-radius:50%;margin-right:6px;vertical-align:-4px;align-items:center;justify-content:center;color:#fff}
+.avleg .ps svg{width:11px;height:11px;fill:currentColor}
 .avleg{background:rgba(255,255,255,.94);border-radius:10px;padding:8px 10px;font:600 12px/1.6 system-ui,sans-serif;color:#1A1D21;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;flex-direction:column}
 .avleg i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .avleg .f{color:#5B6270;margin-top:3px}
@@ -574,7 +591,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.5.0';
+const VERSAO='2.5.1';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -1887,6 +1904,13 @@ const COR_SIT={'Quer cadastro':'#22C55E','Funcionando':'#60A5FA','Já é cliente
 const corSit=v=>COR_SIT[situacao(v)[0]]||'#A78BFA';
 const PAL_DEV=['#E4002B','#2563EB','#16A34A','#9333EA','#EA580C','#0891B2'];
 const corDev=l=>{const i=D.devs.findIndex(d=>d.login===l);return PAL_DEV[(i<0?0:i)%PAL_DEV.length]};
+const BONECO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21.5c0-4.9 4-8 9-8s9 3.1 9 8z"/></svg>';
+const icoDev=l=>'<span class="avico" style="background:'+corDev(l)+'">'+BONECO+'</span>';
+/* o primeiro nome do cliente, para ir ao lado do número da parada no mapa */
+const primNome=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return '';
+  if(/^cliente$/i.test(w[0])&&w[1])return w[0]+' '+w[1];
+  let p=w[0];if(p.length<=2&&w[1])p+=' '+w[1];
+  return p.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())};
 const durMin=v=>v.duracaoMin||(v.duracaoSeg?Math.round(v.duracaoSeg/60):null);
 
 /* ---------------- módulo: Ao vivo ---------------- */
@@ -2246,7 +2270,7 @@ function mAoVivo(){
     if(ehHoje&&agoraM>h0&&agoraM<h1)blocos+='<span class="agora" style="left:'+pos(agoraM)+'%"></span>';
     const ult=vs.length?vs[vs.length-1].j[1]:null,np=vs.filter(e=>e.fr==='pros').length,nq=vs.length-np;
     const sub=vs.length?hmTxt(vs[0].j[0])+' às '+hmTxt(ult)+(ehHoje?' · há '+Math.max(0,agoraM-ult)+' min':''):'sem registro '+(ehHoje?'hoje':'neste dia');
-    return '<div class="faixa"><div class="qm"><b><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+corDev(d.login)+';margin-right:6px"></span>'+esc(d.nome)+'</b><small>'+esc(sub)+'</small></div>'+
+    return '<div class="faixa"><div class="qm"><b>'+icoDev(d.login)+'<span>'+esc(d.nome)+'</span></b><small>'+esc(sub)+'</small></div>'+
       '<div class="pista">'+blocos+'</div><div class="nn">'+vs.length+'<small>'+(np&&nq?np+' visitas · '+nq+' pesq.':nq?(nq===1?'pesquisa':'pesquisas'):(np===1?'visita':np?'visitas':'registros'))+'</small></div></div>';
   }).join('');
   const chip=(k,t)=>'<button class="bt peq" data-avfr="'+k+'" aria-pressed="'+(FA.fr===k)+'">'+t+'</button>';
@@ -2292,17 +2316,26 @@ function desenhaAvMapa(){
     if(FA.dev&&d.login!==FA.dev)return;
     const vs=ev.filter(e=>e.dev===d.login&&e.gps).sort((a,b)=>(hm(a.hora)||0)-(hm(b.hora)||0));
     if(!vs.length)return;const cor=corDev(d.login);
-    leg.push('<span><i style="background:'+cor+'"></i>'+esc(d.nome)+' · '+vs.length+(vs.length===1?' parada':' paradas')+'</span>');
+    leg.push('<span><span class="ps" style="background:'+cor+'">'+BONECO+'</span>'+esc(d.nome)+' · '+vs.length+(vs.length===1?' parada':' paradas')+'</span>');
     L.polyline(vs.map(e=>[e.gps.lat,e.gps.lon]),{color:cor,weight:4,opacity:.75,lineJoin:'round'}).addTo(avMapa);
     vs.forEach((e,i)=>{pts.push([e.gps.lat,e.gps.lon]);const ult=ehHoje&&i===vs.length-1;
       const mk=L.marker([e.gps.lat,e.gps.lon],{zIndexOffset:ult?500:i,icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],
-        html:'<div class="avn'+(e.fr==='pesq'?' pq':'')+(ult?' pulsa':'')+'" style="background:'+(ult?cor:e.cor)+';color:'+(ult?cor:'#0F1012')+';outline-color:'+cor+'"><span'+(ult?' style="color:#fff"':'')+'>'+(i+1)+'</span></div>'})});
+        html:'<div class="avnw" style="color:'+cor+'"><div class="avn'+(e.fr==='pesq'?' pq':'')+(ult?' pulsa':'')+'" style="background:'+cor+';color:'+cor+'"><span style="color:#fff">'+(i+1)+'</span></div>'+
+          (primNome(e.nome)?'<span class="avnome"><i style="background:'+e.cor+'" title="'+esc(e.sit)+'"></i>'+esc(primNome(e.nome))+'</span>':'')+'</div>'})});
       mk.bindTooltip('<b>'+esc(d.nome)+'</b> · parada '+(i+1)+' · '+esc(e.hora||'')+'<br>'+esc(avFrente(e))+': '+esc(e.nome)+'<br>'+esc(e.sit));
       mk.on('click',()=>e.fr==='pesq'?avAbrePq(e.pid,e.id):abreFicha(e.id));mk.addTo(avMapa)});
   });
-  if(ehHoje){const MON=avMonitor(dia);Object.keys(MON).forEach(l=>{if(FA.dev&&l!==FA.dev)return;const r=MON[l],u=r.pontos[r.pontos.length-1];if(!u)return;
-    const d=D.devs.find(x=>x.login===l)||{nome:l};pts.push([u.lat,u.lon]);
-    L.circleMarker([u.lat,u.lon],{radius:9,color:'#fff',weight:3,fillColor:COR_MON[r.status.cor]||'#9CA3AF',fillOpacity:1}).bindTooltip('<b>'+esc(d.nome)+'</b> · posição às '+monTxt(u.t)+'<br>'+esc(r.status.txt)).addTo(avMapa)})}
+  /* hoje: o boneco de cada desenvolvedor, na cor dele, onde ele está agora (último sinal do app);
+     sem sinal ainda, fica na última parada registrada. A bolinha no canto é a situação (verde, amarelo, vermelho). */
+  if(ehHoje){const MON=avMonitor(dia);D.devs.forEach(d=>{const l=d.login;if(FA.dev&&l!==FA.dev)return;
+    const r=MON[l],u=r&&r.pontos[r.pontos.length-1];let pos=null,txt='';
+    if(u){pos=[u.lat,u.lon];txt='posição às '+monTxt(u.t)+'<br>'+esc(r.status.txt)}
+    else{const vs=ev.filter(e=>e.dev===l&&e.gps).sort((a,b)=>(hm(a.hora)||0)-(hm(b.hora)||0)),e=vs[vs.length-1];
+      if(e){pos=[e.gps.lat,e.gps.lon];txt='na última parada, às '+esc(e.hora||'')+'<br>sem sinal de posição do app'}}
+    if(!pos)return;pts.push(pos);const cor=corDev(l),st=r?(COR_MON[r.status.cor]||'#9CA3AF'):'#9CA3AF';
+    L.marker(pos,{zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,43],tooltipAnchor:[0,-26],
+      html:'<div class="avpes" style="background:'+cor+';color:'+cor+'"><span style="color:#fff;display:flex">'+BONECO+'</span><i class="st" style="background:'+st+'"></i><b class="nm"><span>'+esc(String(d.nome).split(' ')[0])+'</span></b></div>'})})
+      .bindTooltip('<b>'+esc(d.nome)+'</b> · '+txt).addTo(avMapa)})}
   if(leg.length){const C=L.control({position:'bottomleft'});
     C.onAdd=()=>{const dv=L.DomUtil.create('div','avleg');dv.innerHTML=leg.join('')+(semProsAqui()?'':'<span class="f"><b class="bo"></b>prospecção <b class="qd"></b>pesquisa</span>');return dv};C.addTo(avMapa)}
   if(guarda&&AVV.n===pts.length)avMapa.setView(guarda[0],guarda[1],{animate:false});
