@@ -642,7 +642,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.6.0';
+const VERSAO='2.6.1';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -2546,8 +2546,8 @@ function mDesemp(){
   if(FDP.dev&&!logins.includes(FDP.dev))FDP.dev='';
   const ver=FDP.dev?[FDP.dev]:logins,L=ver.map(l=>dsPorDev(M,l));
   const T=L.reduce((t,x)=>{['visit','atras','falta'].forEach(k=>t[k]+=x[k]);t.cart+=x.cs.length;t.feitaC+=x.n.feita;t.reg+=x.rs.length;t.feitas+=x.feitas.length;
-    t.pos+=x.pos.length;t.posS+=x.posS.length;t.valor+=x.valor;t.apps+=x.apps.length;t.usa+=x.usa;t.cadSim+=x.cadSim;t.cads+=x.cads.length;t.perto+=x.perto;t.comDist+=x.comDist;return t},
-    {visit:0,atras:0,falta:0,cart:0,feitaC:0,reg:0,feitas:0,pos:0,posS:0,valor:0,apps:0,usa:0,cadSim:0,cads:0,perto:0,comDist:0});
+    t.pos+=x.pos.length;t.posS+=x.posS.length;t.valor+=x.valor;t.apps+=x.apps.length;t.usa+=x.usa;t.cadSim+=x.cadSim;t.cads+=x.cads.length;t.perto+=x.perto;t.comDist+=x.comDist;t.vis+=x.rs.length;t.fech+=(x.sit.nao_existe||0);t.aus+=(x.sit.ausente||0)+(x.sit.funcionario||0);return t},
+    {visit:0,atras:0,falta:0,cart:0,feitaC:0,reg:0,feitas:0,pos:0,posS:0,valor:0,apps:0,usa:0,cadSim:0,cads:0,perto:0,comDist:0,vis:0,fech:0,aus:0});
   const perTxt={missao:'desde o início da missão',hoje:'hoje','7':'nos últimos 7 dias',semana:'nesta semana'}[FDP.per];
   const opMis='<option value="ativas"'+(FDP.mis==='ativas'?' selected':'')+'>Missões ativas</option><option value="todas"'+(FDP.mis==='todas'?' selected':'')+'>Todas as missões</option>'+
     DSP.lista.map(p=>'<option value="'+esc(p.id)+'"'+(FDP.mis===p.id?' selected':'')+'>'+esc(p.nome)+(p.status==='ativa'?'':' · encerrada')+'</option>').join('');
@@ -2562,9 +2562,9 @@ function mDesemp(){
     kp(dsPc(T.visit,T.cart),'Carteira visitada',fmt(T.visit)+' de '+fmt(T.cart)+' clientes · meta 100%','',T.cart?T.visit/T.cart*100:0)+
     kp(dsPc(T.feitaC,T.cart),'Pesquisas feitas',fmt(T.feitaC)+' de '+fmt(T.cart)+' falaram com o responsável','#0F7A52',T.cart?T.feitaC/T.cart*100:0)+
     kp(M.temPos?dsPc(T.posS,T.pos):'—','Positivação',M.temPos?fmt(T.posS)+' pedidos em '+fmt(T.pos)+' pesquisas '+perTxt:'o formulário não pergunta','#1E6FD9')+
-    kp(M.temPos&&T.posS?dsR(T.valor):'—','Valor em pedidos',M.temPos?'informado nas pesquisas '+perTxt:'o formulário não pergunta')+
     kp(M.temApp?dsPc(T.usa,T.apps):'—','Usam o app B2B',M.temApp?fmt(T.usa)+' de '+fmt(T.apps)+(M.temCad?' · '+fmt(T.cadSim)+' cadastros feitos':''):'o formulário não pergunta')+
-    kp(T.comDist?dsPc(T.perto,T.comDist):'—','Registro no lugar certo','até 300 m do cliente, dos '+fmt(T.comDist)+' com GPS')+'</div>';
+    kp(T.vis?dsPc(T.fech,T.vis):'—','Fechados permanentemente',fmt(T.fech)+' de '+fmt(T.vis)+' visitados · não existem mais no endereço','#71717A')+
+    kp(T.vis?dsPc(T.aus,T.vis):'—','Responsável ausente',fmt(T.aus)+' de '+fmt(T.vis)+' visitados · ausente ou só funcionário','#B45309')+'</div>';
 
   /* cobertura da carteira: pesquisa feita, visitado sem pesquisa (voltar depois ou encerrado) e sem visita */
   const cob=L.map(x=>{const c=x.cs.length||1,vs=x.n.voltar+x.n.fim,seg=[[x.n.feita,'feita'],[vs,'visit'],[x.n.sem,'sem']].map(([n,k])=>n?'<i title="'+DS_GR[k][0]+': '+n+'" style="width:'+(n/c*100)+'%;background:'+DS_GR[k][1]+'"></i>':'').join('');
@@ -2595,40 +2595,48 @@ function mDesemp(){
   }
   const c2='<div class="cartao"><div class="tt"><h2>Atendimentos por dia</h2><span>cheia = pesquisa feita · clara = total de registros</span></div><div class="cc">'+graf+'</div></div>';
 
-  /* produtividade */
+  /* produtividade: no subtítulo, o 1º e o último dia com registro no período */
+  const dtsP=M.regP.filter(x=>ver.includes(x.dev)).map(x=>+x.dt),d0=dtsP.length?new Date(Math.min(...dtsP)):null,d1=dtsP.length?new Date(Math.max(...dtsP)):null;
+  const prodSub=d0?'de '+dsDM(d0)+' (início) a '+dsDM(d1)+' (último dia com registro) · por dia = média dos registros nos dias em campo desse período':'sem registros '+perTxt;
   const linha=(x,cols)=>'<tr><td>'+dsQuem(x.login)+'</td>'+cols.map(c=>'<td class="num">'+c+'</td>').join('')+'</tr>';
   const tabela=(cab2,rows)=>'<div class="rolagem" style="max-height:none"><table class="tab"><thead><tr><th>Desenvolvedor</th>'+cab2.map(c=>'<th class="num">'+c+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
-  const c3='<div class="cartao"><div class="tt"><h2>Produtividade</h2><span>'+perTxt+' · 1º e último registro: mediana dos dias em campo</span></div>'+tabela(['Dias em campo','Registros','Por dia','Pesquisas feitas','Pesquisas feitas por dia','Duração mediana','1º registro','Último registro'],
-    L.map(x=>linha(x,[fmt(x.dias),fmt(x.rs.length),x.dias?fmt1(x.porDia):'—',fmt(x.feitas.length),x.dias?fmt1(x.feitasDia):'—',x.dur!=null?Math.round(x.dur)+' min':'—',x.ini!=null?hmTxt(Math.round(x.ini)):'—',x.fim!=null?hmTxt(Math.round(x.fim)):'—'])).join(''))+'</div>';
+  const c3='<div class="cartao"><div class="tt"><h2>Produtividade</h2><span>'+prodSub+'</span></div>'+tabela(['Dias em campo','Registros','Registros por dia','Pesquisas feitas','Pesquisas feitas por dia'],
+    L.map(x=>linha(x,[fmt(x.dias),fmt(x.rs.length),x.dias?fmt1(x.porDia):'—',fmt(x.feitas.length),x.dias?fmt1(x.feitasDia):'—'])).join(''))+
+    '</div>';
 
   /* status, positivação, app B2B e qualidade: um quadro só, com os grupos de colunas */
   const sitQ=(PQ_Q_CHEGADA.find(q=>q[0]==='situacao')||[0,0,0,[]])[3];
-  const G=[['Status do atendimento',['Efetivos','Voltar depois','Sem pesquisa']],
-    ['Positivação',M.temPos?['Positivou','Pelo app','Com consultor','Vai pedir depois','Valor']:['—']],
-    ['App B2B',M.temApp?['Usa o app'].concat(M.temCad?['Cadastros na visita']:[]):['—']],
-    ['Qualidade do registro',['Até 300 m','Mais de 300 m','Menos de 3 min']]];
+  const DS_ST=[['Efetivos',['falou']],['Responsável ausente',['ausente','funcionario']],['Fechado na hora',['fechado','noturno']],['Fechado permanente',['nao_existe']],['Outros',['novo_dono','recusou']]];
+  const G=[['Status do atendimento',DS_ST.map(x=>x[0])],
+    ['Positivação',M.temPos?['Positivou','Pelo app','Com consultor','Vai pedir depois']:['—']],
+    ['App B2B',M.temApp?['Usa o app'].concat(M.temCad?['Cadastros na visita']:[]):['—']]];
   const sub=v=>'<small>'+v+'</small>',red=(n,c)=>n?'<span style="color:'+c+';font-weight:700">'+fmt(n)+'</span>':'0';
   const detSit=(x,f)=>esc(sitQ.filter(o=>f(o[0])&&x.sit[o[0]]).map(o=>o[1]+': '+x.sit[o[0]]).join(' · '));
-  const c4='<div class="cartao"><div class="tt"><h2>Status, positivação, app e qualidade</h2><span>'+perTxt+'</span></div><div class="rolagem" style="max-height:none"><table class="tab dsgr"><thead>'+
+  const c4='<div class="cartao"><div class="tt"><h2>Status, positivação e app</h2><span>'+perTxt+'</span></div><div class="rolagem" style="max-height:none"><table class="tab dsgr"><thead>'+
     '<tr><th rowspan="2">Desenvolvedor</th>'+G.map(g=>'<th class="gr" colspan="'+g[1].length+'">'+g[0]+'</th>').join('')+'</tr>'+
     '<tr>'+G.map(g=>g[1].map((c,i)=>'<th class="num'+(i?'':' ini')+'">'+c+'</th>').join('')).join('')+'</tr></thead><tbody>'+
-    L.map(x=>{const vol=x.rs.filter(r=>r.g==='voltar').length,fim=x.rs.filter(r=>r.g==='fim').length,c=[];
-      c.push(['<b>'+dsPc(x.feitas.length,x.rs.length)+'</b>'+sub(fmt(x.feitas.length)+' de '+fmt(x.rs.length)),1],
-        ['<span title="'+detSit(x,k=>PQ_VOLTAR.includes(k))+'">'+fmt(vol)+'</span>'],['<span title="'+detSit(x,k=>DS_FIM.includes(k))+'">'+fmt(fim)+'</span>']);
-      if(M.temPos)c.push(['<b>'+dsPc(x.posS.length,x.pos.length)+'</b>'+sub(fmt(x.posS.length)+' pedidos'),1],[fmt(x.posApp)],[fmt(x.posCons)],[fmt(x.depois.length)],[x.posS.length?dsR(x.valor):'—']);else c.push(['—',1]);
+    L.map(x=>{const c=[];
+      DS_ST.forEach(([t,ks],i)=>{const n=ks.reduce((a,k)=>a+(x.sit[k]||0),0);
+        c.push([(i?'':'<b>')+dsPc(n,x.rs.length)+(i?'':'</b>')+sub(ks.length>1?'<span title="'+detSit(x,k=>ks.includes(k))+'">'+fmt(n)+'</span>':fmt(n)+(i?'':' de '+fmt(x.rs.length))),!i])});
+      if(M.temPos)c.push(['<b>'+dsPc(x.posS.length,x.pos.length)+'</b>'+sub(fmt(x.posS.length)+' pedidos'),1],[fmt(x.posApp)],[fmt(x.posCons)],[fmt(x.depois.length)]);else c.push(['—',1]);
       if(M.temApp){c.push(['<b>'+dsPc(x.usa,x.apps.length)+'</b>'+sub(fmt(x.usa)+' de '+fmt(x.apps.length)),1]);if(M.temCad)c.push(['<b>'+fmt(x.cadSim)+'</b>'+sub('de '+fmt(x.cads.length)+' sem cadastro')])}else c.push(['—',1]);
-      c.push(['<b>'+dsPc(x.perto,x.comDist)+'</b>'+sub(x.distMed!=null?'mediana '+fmtKm(x.distMed/1000):''),1],[red(x.longe,'var(--verm-esc)')],[red(x.curtos,'var(--amb)')]);
       return '<tr><td>'+dsQuem(x.login)+'</td>'+c.map(v=>'<td class="num'+(v[1]?' ini':'')+'">'+v[0]+'</td>').join('')+'</tr>'}).join('')+
-    '</tbody></table></div><div class="dsnota">Efetivo = falou com o responsável. Passe o mouse em "Voltar depois" e "Sem pesquisa" para ver os motivos. Positivação e valor: nas pesquisas feitas.</div></div>';
+    '</tbody></table></div><div class="dsnota">Status: % dos registros do período. Efetivo = falou com o responsável. Responsável ausente = ausente ou só funcionário no local. Fechado na hora = fechado no momento ou só abre à noite. Fechado permanente = não existe mais no endereço. Outros = trocou de dono ou não quis responder. Positivação: % das pesquisas feitas.</div></div>';
 
   /* listas para agir */
   const item=x=>'<tr class="clic" data-dspid="'+esc(x.pid)+'" data-dscod="'+esc(x.cod)+'"><td><b>'+esc(x.nome)+'</b><small>'+esc(x.cod)+' · '+esc(x.data.slice(0,5))+' '+esc(x.hora.slice(0,5))+'</small></td><td>'+dsQuem(x.dev)+'</td>';
   const depois=L.flatMap(x=>x.depois).sort((a,b)=>b.dt-a.dt);
-  const conferir=L.flatMap(x=>x.rs).filter(x=>(x.dist!=null&&x.dist>300)||!x.gps||(x.dur!=null&&x.dur<3)).sort((a,b)=>b.dt-a.dt||String(b.hora).localeCompare(String(a.hora)));
+  /* 1º e último registro de cada dia em campo, por desenvolvedor */
+  const diasR=[...new Set(M.regP.filter(x=>ver.includes(x.dev)).map(x=>x.data))].sort((a,b)=>dsBR(b)-dsBR(a));
+  const cel=(dia,l)=>{const ms=M.regP.filter(x=>x.data===dia&&x.dev===l).map(x=>hm(x.hora)).filter(m=>m!=null);
+    return ms.length?'<b>'+hmTxt(Math.min(...ms))+' – '+hmTxt(Math.max(...ms))+'</b><small>'+ms.length+(ms.length===1?' registro':' registros')+'</small>':'<span style="color:var(--ink3)">—</span>'};
+  const hj1u='<div class="cartao"><div class="tt"><h2>1º e último registro por dia</h2><span>'+perTxt+'</span></div>'+
+    (diasR.length?'<div class="rolagem" style="max-height:330px"><table class="tab dslista"><thead><tr><th>Dia</th>'+ver.map(l=>'<th class="num">'+dsQuem(l)+'</th>').join('')+'</tr></thead><tbody>'+
+      diasR.map(d=>{const dt=dsBR(d);return '<tr><td><b>'+esc(d.slice(0,5))+'</b><small>'+['dom','seg','ter','qua','qui','sex','sáb'][dt.getDay()]+'</small></td>'+ver.map(l=>'<td class="num">'+cel(d,l)+'</td>').join('')+'</tr>'}).join('')+
+      '</tbody></table></div>':'<div class="cc"><div class="vazio">Sem registros '+perTxt+'.</div></div>')+'</div>';
   const c8='<div class="grade2c dslistas"><div class="cartao"><div class="tt"><h2>Vai pedir depois</h2><span>'+fmt(depois.length)+' clientes para acompanhar até virar pedido</span></div>'+
     (depois.length?'<div class="rolagem" style="max-height:330px"><table class="tab dslista"><tbody>'+depois.slice(0,60).map(x=>item(x)+'<td></td></tr>').join('')+'</tbody></table></div>':'<div class="cc"><div class="vazio">'+(M.temPos?'Ninguém para acompanhar '+perTxt+'.':'O formulário não pergunta.')+'</div></div>')+'</div>'+
-    '<div class="cartao"><div class="tt"><h2>Para conferir</h2><span>longe do cliente, sem GPS ou muito rápido</span></div>'+
-    (conferir.length?'<div class="rolagem" style="max-height:330px"><table class="tab dslista"><tbody>'+conferir.slice(0,60).map(x=>item(x)+'<td>'+[x.dist!=null&&x.dist>300?'<span class="selo r">'+fmtKm(x.dist/1000)+' do cliente</span>':'',!x.gps?'<span class="selo a">sem GPS</span>':'',x.dur!=null&&x.dur<3?'<span class="selo c">'+x.dur+' min</span>':''].join(' ')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="cc"><div class="vazio">Nada para conferir '+perTxt+'.</div></div>')+'</div></div>';
+    c1+'</div>';
 
   /* voz do cliente */
   const barras=(o,base,cor)=>{const ks=Object.keys(o).sort((a,b)=>o[b]-o[a]),mx=o[ks[0]]||1;return ks.slice(0,9).map(k=>lbar(esc(k),o[k],mx,cor,fmt(o[k])+' · '+Math.round(o[k]*100/base)+'%')).join('')};
@@ -2642,7 +2650,7 @@ function mDesemp(){
   const pdfTxt='Filtros: '+misTxt+' · '+{missao:'missão inteira',hoje:'hoje','7':'últimos 7 dias',semana:'esta semana'}[FDP.per]+' · '+(FDP.dev?pqNomeDev(FDP.dev):'todos os desenvolvedores')+' · gerado em '+hojeBR()+' às '+horaSeg(Date.now()).slice(0,5);
   return cab(titulo,sub0+' · '+fmt(M.ids.length)+(M.ids.length===1?' missão':' missões')+'<span class="sopdf"><br>'+esc(pdfTxt)+'</span>',
       '<button class="bt" id="dspdf" title="Abre a janela de impressão: escolha Salvar como PDF">Exportar PDF</button>')+filtros+
-    '<div class="corpo">'+topo+c3+c4+'<div class="grade2c">'+c1+c2+'</div>'+c8+c9+
+    '<div class="corpo">'+topo+c3+c4+'<div class="grade2c">'+hj1u+c2+'</div>'+c8+c9+
     '<div class="info dsfim">Cada cliente conta pela última tentativa registrada: quem estava "voltar depois" e teve a pesquisa feita no retorno passa a contar como feita. '+
     'Efetivo = falou com o responsável. Positivação, valor e app vêm das respostas do formulário de cada missão. Distância = entre o GPS do celular no registro e o endereço do cliente.</div></div>';
 }
