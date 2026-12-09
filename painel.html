@@ -667,7 +667,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.7.1';
+const VERSAO='2.7.2';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -1416,6 +1416,8 @@ const catCfg=()=>((catAtual()||{}).config)||{};
 const nomeCat=()=>CAT==='todas'?'todas as categorias':((catAtual()||{}).nome||'');
 function comCat(nome,args){if(!CAT||!CAT_FUNCS.has(nome))return args;return Object.assign({},args||{},{p_categoria:CAT})}
 const CATS_VISIVEIS=['digital','still'];
+/* registros de quem não é de Digital nem STILL (ex.: DN1 e DN2) não aparecem em lugar nenhum, nem na Visão geral */
+const devOk=l=>CAT!=='todas'||!l||D.devs.some(d=>d.login===l);
 const catVisivel=c=>CATS_VISIVEIS.includes(String(c.nome||c.id||'').trim().toLowerCase());
 function guardaEstrutura(j){
   /* 09/12: o portal mostra só Digital e STILL. As outras categorias continuam no banco, só não aparecem. */
@@ -2035,7 +2037,7 @@ function avEventos(dia){
       cor:COR_PQ[tipo],sit:AV_PQ_NOME[tipo],dur,km:r.dist==null?NaN:(+r.dist)/1000,quer:false,id:r.cod});
   });
   /* r10: sem Prospecção na categoria, o Ao vivo não mostra visita de prospecção */
-  const ev2=semProsAqui()?ev.filter(e=>e.fr!=='pros'):ev;
+  const ev2=(semProsAqui()?ev.filter(e=>e.fr!=='pros'):ev).filter(e=>devOk(e.dev));
   return FA.fr?ev2.filter(e=>e.fr===FA.fr):ev2;
 }
 /* o nome da frente de um registro: na pesquisa, com o nome da pesquisa (pode haver mais de uma em campo) */
@@ -2163,7 +2165,7 @@ function avMonitor(dia){
   const ehHoje=dia===hojeBR(),m=dia.split('/'),semana=new Date(+m[2],+m[1]-1,+m[0]).getDay();
   const agora=new Date(),agoraM=agora.getHours()*60+agora.getMinutes()+agora.getSeconds()/60;
   const ev=avEventos(dia),cfg=monDaCat(),out={};
-  AVP.devs.forEach(d=>{
+  AVP.devs.filter(d=>devOk(d.login)).forEach(d=>{
     const pts=(d.pontos||[]).map(p=>{const h=String(p[0]).split(':');return {t:(+h[0])*60+(+h[1])+(+h[2]||0)/60,lat:+p[1],lon:+p[2]}});
     const ativ=ev.filter(e=>e.dev===d.login&&e.j).map(e=>e.j);
     const r=monParadas(pts,ativ,cfg,{semana,agora:ehHoje?agoraM:null});
@@ -2505,9 +2507,9 @@ function dsMonta(){
   ids.forEach(id=>{
     const {p,cli:cs,resp}=DSP.dados[id],q=dsQs(p),porCod={};
     if(q.pos)temPos=true;if(q.app)temApp=true;if(q.cad)temCad=true;if(q.val)temVal=true;
-    cs.forEach(c=>{const datas=dsDatas(c.rota),o={pid:id,mis:p.nome,cod:c.cod,nome:c.nome||('Cliente '+c.cod),dev:c.dev||'',datas,prim:datas[0]||null,reg:null};porCod[c.cod]=o;cli.push(o)});
+    cs.forEach(c=>{if(!devOk(c.dev||''))return;const datas=dsDatas(c.rota),o={pid:id,mis:p.nome,cod:c.cod,nome:c.nome||('Cliente '+c.cod),dev:c.dev||'',datas,prim:datas[0]||null,reg:null};porCod[c.cod]=o;cli.push(o)});
     resp.forEach(r=>{
-      const dt=dsBR(r.data);if(!dt)return;
+      const dt=dsBR(r.data);if(!dt||!devOk(r.devLogin||((porCod[r.cod]||{}).dev)||''))return;
       const a=r.r||{},c=porCod[r.cod],sit=r.situacao||'',g=dsGrupo(sit);
       const lab=(qq,v)=>{if(!qq||v==null||v==='')return '';const o=qq.ops.find(o=>o[0]===v);return o?o[1]:String(v)};
       let pos=null;if(q.pos&&g==='feita'){const t=lab(q.pos,a[q.pos.k]);pos=!t?null:/^sim/i.test(t)?(/app/i.test(t)?'app':'cons'):/depois/i.test(t)?'depois':'nao'}
@@ -2571,6 +2573,8 @@ function mDesemp(){
   if(DSP.cat!==CAT||!DSP.estado)return cab(titulo,'Carregando…')+'<div class="corpo"><div class="carregando">Buscando as missões e os atendimentos</div></div>';
   if(DSP.estado==='sembanco')return cab(titulo,sub0)+'<div class="corpo"><div class="aviso">O banco ainda não tem as funções das missões (arquivo r05).</div></div>';
   if(DSP.estado==='erro')return cab(titulo,sub0)+'<div class="corpo"><div class="aviso">Não consegui ler as missões: '+esc(DSP.erro)+'</div></div>';
+  const misOk=p=>{const d=DSP.dados[p.id];return !!d&&(CAT!=='todas'||d.cli.some(c=>devOk(c.dev||'')))};
+  DSP.lista=DSP.lista.filter(misOk);
   if(!DSP.lista.length)return cab(titulo,sub0)+'<div class="corpo"><div class="vazio">Nenhuma missão publicada nesta categoria ainda.</div></div>';
   if(FDP.mis!=='ativas'&&FDP.mis!=='todas'&&!DSP.dados[FDP.mis])FDP.mis='ativas';
   if(FDP.mis==='ativas'&&!DSP.lista.some(p=>p.status==='ativa'))FDP.mis='todas';
@@ -3493,6 +3497,10 @@ function carregaPesquisa(tudo){
         (j.acompanhamentos||[]).forEach(x=>{const a=PQD.ac[x.id];if(!a||a.atualizadoEm!==x.atualizadoEm)PQD.mudou=true;PQD.ac[x.id]=x});
         PQD.desde=j.agora||null;
       }
+      /* Visão geral: fora os clientes, respostas e acompanhamentos de quem não é de Digital nem STILL */
+      if(CAT==='todas'){PQD.cli=PQD.cli.filter(c=>devOk(c.dev||''));PQD.porCod={};PQD.cli.forEach(c=>PQD.porCod[c.cod]=c);
+        Object.keys(PQD.resp).forEach(k=>{if(!devOk(PQD.resp[k].devLogin||'')||!PQD.porCod[k])delete PQD.resp[k]});
+        Object.keys(PQD.ac).forEach(k=>{if(!PQD.porCod[PQD.ac[k].cod])delete PQD.ac[k]})}
       PQD.estado='ok';PQD.erro='';
     }catch(e){
       if(e.semSessao)throw e;
