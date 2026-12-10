@@ -667,7 +667,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.7.2';
+const VERSAO='2.7.3';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -2689,7 +2689,7 @@ function mDesemp(){
   const misTxt=FDP.mis==='ativas'?'missões ativas':FDP.mis==='todas'?'todas as missões':((DSP.lista.find(p=>p.id===FDP.mis)||{}).nome||'');
   const pdfTxt='Filtros: '+misTxt+' · '+{missao:'missão inteira',hoje:'hoje',ontem:'ontem','7':'últimos 7 dias',semana:'esta semana'}[FDP.per]+' · '+(FDP.dev?pqNomeDev(FDP.dev):'todos os desenvolvedores')+' · gerado em '+hojeBR()+' às '+horaSeg(Date.now()).slice(0,5);
   return cab(titulo,sub0+' · '+fmt(M.ids.length)+(M.ids.length===1?' missão':' missões')+'<span class="sopdf"><br>'+esc(pdfTxt)+'</span>',
-      '<button class="bt" id="dspdf" title="Abre a janela de impressão: escolha Salvar como PDF">Exportar PDF</button>')+filtros+
+      '<button class="bt" id="dsxls" title="Todas as respostas de todas as missões da categoria, uma aba por missão">Baixar respostas (Excel)</button><button class="bt" id="dspdf" title="Abre a janela de impressão: escolha Salvar como PDF">Exportar PDF</button>')+filtros+
     '<div class="corpo">'+topo+c3+c4+'<div class="grade2c">'+hj1u+c2+'</div>'+c8+c9+
     '<div class="info dsfim">Cada cliente conta pela última tentativa registrada: quem estava "voltar depois" e teve a pesquisa feita no retorno passa a contar como feita. '+
     'Efetivo = falou com o responsável. Positivação, valor e app vêm das respostas do formulário de cada missão. Distância = entre o GPS do celular no registro e o endereço do cliente.</div></div>';
@@ -2775,7 +2775,7 @@ function dsDia(M,ver,filtros,titulo){
   const misTxt=FDP.mis==='ativas'?'missões ativas':FDP.mis==='todas'?'todas as missões':((DSP.lista.find(p=>p.id===FDP.mis)||{}).nome||'');
   const pdfTxt='Fechamento do dia '+diaBR+' · '+misTxt+' · '+(FDP.dev?pqNomeDev(FDP.dev):'todos os desenvolvedores')+' · gerado em '+hojeBR()+' às '+horaSeg(Date.now()).slice(0,5);
   return cab(titulo+' do dia','Visão do dia · '+dTxt+' · '+esc(nomeCat())+' · meta de '+DS_META+' clientes por desenvolvedor'+'<span class="sopdf"><br>'+esc(pdfTxt)+'</span>',
-      '<button class="bt" id="dspdf" title="Abre a janela de impressão: escolha Salvar como PDF">Fechamento do dia em PDF</button>')+filtros+
+      '<button class="bt" id="dsxls" title="Todas as respostas de todas as missões da categoria, uma aba por missão">Baixar respostas (Excel)</button><button class="bt" id="dspdf" title="Abre a janela de impressão: escolha Salvar como PDF">Fechamento do dia em PDF</button>')+filtros+
     '<div class="corpo dsdiav">'+topo+c1+c2+c3+
     '<div class="info dsfim">Setas: comparação com a média dos dias anteriores em campo desta missão (visitados e pesquisas: média por desenvolvedor; percentuais: taxa desses dias). '+
     'Cada cliente conta pela última tentativa: quem foi visitado num dia e de novo depois aparece só no dia mais recente.</div></div>';
@@ -2793,7 +2793,7 @@ function dsPdf(){
 }
 liga.desemp=()=>{
   if(!$('dsmis'))return;
-  $('dspdf').onclick=dsPdf;
+  $('dspdf').onclick=dsPdf;if($('dsxls'))$('dsxls').onclick=baixaRespostasExcel;
   $('dsmis').onchange=e=>{FDP.mis=e.target.value;pintaMain()};
   $('dsper').onchange=e=>{FDP.per=e.target.value;pintaMain()};
   document.querySelectorAll('[data-dsdev]').forEach(b=>b.onclick=()=>{FDP.dev=b.dataset.dsdev;pintaMain()});
@@ -3851,7 +3851,7 @@ function pqRespTab(){
   const l=pqRespF(),abertos={};pqAcs().filter(pqAberto).forEach(a=>abertos[a.cod]=(abertos[a.cod]||0)+1);
   const tom={p:'v',w:'a',n:'r'};
   return '<div class="cartao"><div class="tt"><h2>Respostas</h2><span>'+fmt(l.length)+' no filtro · clique para ver tudo o que o cliente respondeu</span>'+
-    '<div class="acoes"><button class="bt peq" id="pqcsvresp"'+(l.length?'':' disabled')+'>Baixar planilha</button></div></div>'+
+    '<div class="acoes"><button class="bt peq" id="pqxlsall" title="Todas as missões da categoria, uma aba por missão">Baixar Excel (todas as missões)</button><button class="bt peq" id="pqcsvresp"'+(l.length?'':' disabled')+'>Baixar planilha</button></div></div>'+
     '<div class="rolagem">'+(l.length?'<table class="tab"><thead><tr><th>Quando</th><th>Desenvolvedor</th><th>Cliente</th><th>Situação</th><th class="num">Nota do consultor</th><th class="num">Recomendaria</th><th>Intenção</th><th class="num">Acomp. abertos</th><th class="num">Distância</th></tr></thead><tbody>'+
      l.slice(0,400).map(([c,r])=>{const o=pqQ('situacao')[3].find(o=>o[0]===r.situacao)||[r.situacao,r.situacao,''],rr=r.r||{},n=abertos[c.cod]||0;
        return '<tr class="clic" data-cod="'+esc(c.cod)+'"><td>'+esc(r.data)+'<small>'+esc(r.hora)+'</small></td><td>'+esc(pqNomeDev(r.devLogin))+'</td>'+
@@ -3862,6 +3862,48 @@ function pqRespTab(){
         '<td class="num">'+(r.dist!=null?fmtKm(r.dist/1000):'—')+'</td></tr>'}).join('')+'</tbody></table>'+
      (l.length>400?'<div class="vazio">Mostrando as 400 mais recentes de '+fmt(l.length)+'. A planilha traz todas.</div>':'')
      :'<div class="vazio">Nenhuma resposta neste filtro.</div>')+'</div></div>';
+}
+/* ---------- Excel com todas as respostas de todas as missões da categoria ----------
+   Uma aba "Resumo" (carteira, visitados e efetivos por missão e desenvolvedor) e uma aba por missão,
+   com uma linha por atendimento e uma coluna por pergunta, já com o texto das respostas. */
+let XLR_lendo=false;
+async function baixaRespostasExcel(){
+  if(XLR_lendo)return;XLR_lendo=true;toast('Montando o Excel com todas as respostas…');
+  try{
+    await carregaXlsx();
+    const lista=(await rpc('pesquisas')).pesquisas||[];
+    const dados=[];for(const p of lista){const j=await rpc('pesquisa_dados',{p_id:p.id,p_versao:null,p_desde:null});if(j&&j.pesquisa)dados.push({p:Object.assign({},p,j.pesquisa),cli:j.clientes||[],resp:j.respostas||[]})}
+    const wb=XLSX.utils.book_new(),resumo=[],abas=[];
+    const nomeAba=t=>{let b=String(t||'Missão').replace(/[\\\/\?\*\[\]:]/g,' ').replace(/\s+/g,' ').trim().slice(0,28)||'Missão',n=b,i=2;while(abas.includes(n.toLowerCase())||n.toLowerCase()==='resumo')n=b.slice(0,26)+' '+(i++);abas.push(n.toLowerCase());return n};
+    const fmtV=(q,v)=>{if(v==null||v==='')return '';const t=q[2],ops=q[3]||[],lab=k=>{const o=ops.find(o=>o[0]===k);return o?o[1]:k};
+      if(t==='varias')return (Array.isArray(v)?v:[v]).map(lab).join('; ');if(t==='uma')return lab(v);
+      if(t==='nota'||t==='numero')return typeof v==='number'?v:(isFinite(+v)?+v:v);if(t==='foto')return v?'sim':'';return Array.isArray(v)?v.join('; '):(typeof v==='object'?JSON.stringify(v):v)};
+    for(const {p,cli,resp} of dados){
+      const pg=Array.isArray(p.perguntas)&&p.perguntas.length?p.perguntas.map(q=>['f_'+q.id,q.t,q.tipo,(q.ops||[]).map(o=>[o[0],o[1]])]):PQ_Q_PADRAO.slice(3);
+      const Q=PQ_Q_CHEGADA.slice(1).concat(pg),porCod={};cli.forEach(c=>porCod[String(c.cod)]=c);
+      const linhas=resp.filter(r=>devOk(r.devLogin||'')).sort((a,b)=>String(a.data).split('/').reverse().join('').localeCompare(String(b.data).split('/').reverse().join(''))||String(a.hora).localeCompare(String(b.hora))).map(r=>{
+        const c=porCod[String(r.cod)]||{},rr=r.r||{},o={'Missão':p.nome,'Código':r.cod,'Cliente':c.nome||r.nome||'','Dia da rota':c.rota||'','Consultor de vendas':c.consultor||'',
+          'Supervisão':c.sv||'','Segmento':c.seg||'','Bairro':String(c.bairro||'').replace(/^\d+ · /,''),'Cidade':c.cidade||'','Desenvolvedor':pqNomeDev(r.devLogin),'Data':r.data||'','Hora':String(r.hora||'').slice(0,5),
+          'Chegada ao cliente':fmtV(PQ_Q_CHEGADA[0],r.situacao||rr.situacao)};
+        Q.forEach(q=>{let k=q[1],i=2;while(k in o)k=q[1]+' ('+(i++)+')';o[k]=fmtV(q,rr[q[0]])});
+        o['Duração (min)']=r.duracao_seg?Math.round(r.duracao_seg/60):'';o['Distância do cliente (m)']=r.dist==null||r.dist===''?'':+r.dist;o['Tentativas']=r.tentativas||1;
+        return o});
+      /* resumo por desenvolvedor */
+      const devs=[...new Set(cli.map(c=>c.dev||'').concat(resp.map(r=>r.devLogin||'')))].filter(l=>l&&devOk(l));
+      devs.forEach(l=>{const cs=cli.filter(c=>c.dev===l),rs=resp.filter(r=>r.devLogin===l);
+        resumo.push({'Missão':p.nome,'Situação da missão':p.status==='ativa'?'Ativa':'Encerrada','Desenvolvedor':pqNomeDev(l),'Clientes na carteira':cs.length,
+          'Atendimentos registrados':rs.length,'% da carteira':cs.length?Math.round(rs.length*1000/cs.length)/10:'',
+          'Falou com o responsável':rs.filter(r=>(r.situacao||(r.r||{}).situacao)==='falou').length,
+          'Primeiro atendimento':rs.map(r=>r.data).filter(Boolean).sort((a,b)=>a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join('')))[0]||'',
+          'Último atendimento':rs.map(r=>r.data).filter(Boolean).sort((a,b)=>b.split('/').reverse().join('').localeCompare(a.split('/').reverse().join('')))[0]||''})});
+      if(linhas.length){const ws=XLSX.utils.json_to_sheet(linhas);ws['!cols']=Object.keys(linhas[0]).map(k=>({wch:Math.min(40,Math.max(10,k.length+2))}));XLSX.utils.book_append_sheet(wb,ws,nomeAba(p.nome))}
+    }
+    const wr=XLSX.utils.json_to_sheet(resumo.length?resumo:[{'Missão':'Nenhuma resposta ainda'}]);wr['!cols']=[{wch:40},{wch:12},{wch:22},{wch:12},{wch:14},{wch:10},{wch:14},{wch:12},{wch:12}];
+    XLSX.utils.book_append_sheet(wb,wr,'Resumo');wb.SheetNames.unshift(wb.SheetNames.pop());
+    XLSX.writeFile(wb,'Respostas '+(nomeCat()||'categoria')+' '+hojeBR().replace(/\//g,'-')+'.xlsx');
+    toast('Excel baixado: '+(wb.SheetNames.length-1)+(wb.SheetNames.length===2?' missão':' missões'));
+  }catch(e){if(e.semSessao)return sessaoCaiu();toast('Não consegui montar o Excel: '+e.message)}
+  finally{XLR_lendo=false}
 }
 /* planilha que o Excel abre direto: ponto e vírgula, com acento */
 function pqCsv(nome,cabecalho,linhas){
@@ -4045,6 +4087,7 @@ liga.pesquisa=()=>{
   pqLigaFotos(m);   /* as fotos das perguntas de foto: o link de cada uma é pedido agora */
   m.querySelectorAll('tr[data-cons]').forEach(tr=>tr.onclick=()=>{FPQ.cons=FPQ.cons===tr.dataset.cons?'':tr.dataset.cons;pintaMain();m.scrollTop=0});
   if($('pqcsvresp'))$('pqcsvresp').onclick=pqBaixaRespostas;
+  if($('pqxlsall'))$('pqxlsall').onclick=baixaRespostasExcel;
   if($('pqcsvac'))$('pqcsvac').onclick=pqBaixaAcomp;
   if($('pqvolta'))$('pqvolta').onclick=()=>{PQD.sel=null;FPQ.aba='res';pqRecarrega(true)};
   m.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{const at=PQD.lista.find(x=>x.status==='ativa');
