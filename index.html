@@ -545,6 +545,12 @@ body.teste #titulo::after{content:"TESTE";display:inline-block;margin-left:8px;p
 body.demo #topo{box-shadow:inset 0 -4px 0 #1E5FC4}
 body.demo #titulo::after{content:"DEMO";display:inline-block;margin-left:8px;padding:2px 8px;border-radius:7px;
   background:#1E5FC4;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;vertical-align:middle}
+.fx.gestor{background:#FFF4E0}.fx .mini.ic.gestor{background:#B45309;color:#fff}.fx.gestor .ver{color:#B45309}
+body.gestor #titulo::after{content:"GESTOR";display:inline-block;margin-left:8px;padding:2px 8px;border-radius:7px;background:#B45309;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;vertical-align:middle}
+#login .gdev{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin-top:9px;padding:12px 14px;border-radius:11px;background:rgba(255,255,255,.14);color:#fff;text-align:left;font-size:15.5px;font-weight:700}
+#login .gdev small{display:block;margin-top:3px;font-size:12px;font-weight:500;opacity:.85}
+#login .gcat{margin:18px 0 2px;font-size:12px;font-weight:800;letter-spacing:.14em;opacity:.85}
+#login .gsai{display:block;width:100%;margin-top:22px;padding:12px;border-radius:11px;background:#1C1E22;color:#fff;font-weight:700}
 .fx.demo{background:#E6F0FF}.fx .mini.ic.demo{background:#1E5FC4;color:#fff}.fx.demo .ver{color:#1E5FC4}
 #login .demo{display:block;width:100%;margin-top:26px;padding:13px 14px;border-radius:11px;background:rgba(255,255,255,.14);
   border:1px solid rgba(255,255,255,.45);color:#fff;font-size:15px;font-weight:700;text-align:center;cursor:pointer}
@@ -675,7 +681,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.5.1';
+const VERSAO='3.6.0';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -753,7 +759,7 @@ function audEnvia(intervalo){
   try{
     if(AUD.enviando||!SESSAO||!DESBLOQ||!navigator.onLine)return;
     /* o usuário de teste não entra no Band Auditoria: lá só aparece o que é de produção */
-    if(ehTeste()||ehDemo()){AUD.fila=[];return}
+    if(ehTeste()||ehDemo()||ehGestor()){AUD.fila=[];return}
     const t=Date.now();
     if(t<AUD.parada)return;
     const desde=t-AUD.ultimo;
@@ -1105,9 +1111,10 @@ const K_SESSAO='rtm_sessao',K_PIN='rtm_pin';
    reconhecido na entrada, porque a conta dele só existe no cadastro de teste. Tudo o que ele
    faz (visitas, pesquisas, fotos) vai para a área de teste e aparece só no portal de teste. */
 const ehTeste=()=>S.amb==='teste';
+const ehGestor=()=>S.amb==='gestor';
 const perfilBanco=()=>ehTeste()?'rtm_teste':'rtm';
 const pastaFotos=()=>ehTeste()?'rtm-teste-fotos':'rtm-fotos';
-function pintaAmbiente(){try{document.body.classList.toggle('teste',ehTeste());document.body.classList.toggle('demo',ehDemo())}catch(e){}}
+function pintaAmbiente(){try{document.body.classList.toggle('teste',ehTeste());document.body.classList.toggle('demo',ehDemo());document.body.classList.toggle('gestor',ehGestor())}catch(e){}}
 /* ---------------- demonstração (3.3.0) ----------------
    Para os gestores conhecerem o app sem conta e sem mexer na produção. Tocando em
    "Ver demonstração" na entrada, o app abre com uma missão de mentira de Digital
@@ -1249,6 +1256,116 @@ function entraDemo(){
   entraNoApp();
   setTimeout(()=>toast('Demonstração: dados de exemplo, nada é enviado'),600);
 }
+/* ---------------- visão do gestor (3.6.0) ----------------
+   Quem tem conta no portal (administrador ou responsável de categoria) entra no Rota Dev com o
+   mesmo e-mail e senha, escolhe um desenvolvedor e vê o app como ele vê: as missões, os clientes,
+   a rota de cada dia e o que ele já registrou. Só leitura: nada é registrado nem enviado em nome
+   dele, e a localização do gestor não vai para o Ao vivo. Os dados vêm das mesmas funções do portal. */
+const PAPEIS_GESTOR=['admin','coordenador','responsavel'];
+const ehPapelGestor=q=>!!q&&(PAPEIS_GESTOR.includes(q.papel)||PAPEIS_GESTOR.includes(q.perfil));
+const GESTOR_APP=new Set(['sincronizar','minhas_frentes','minhas_pesquisas','minha_pesquisa','minhas_visitas',
+  'gravar_visitas','gravar_pesquisas','posicoes_gravar','registrar_recibos','trocar_minha_senha','diagnostico']);
+const G={devs:null,cats:[],erro:'',lendo:false};
+const CAT_PADRAO={digital:{semProspeccao:true,nomePesquisa:'Cliente B2B'}};
+async function entraGestor(q,em){
+  /* o aparelho é de um desenvolvedor com coisa a enviar: não mistura */
+  const fila=pendentes().length+pqPend().length;
+  if(fila&&S.login&&!ehGestor()){await saiDoServidor();
+    return pintaLogin('Este aparelho tem '+fila+' registro(s) de '+S.login+' ainda não enviados. Entre como '+S.login+' e envie antes de usar a visão do gestor.')}
+  trocaDeUsuario();
+  const admin=q.papel==='admin'||q.papel==='coordenador'||q.perfil==='admin';
+  S.amb='gestor';S.login='';S.nome=q.nome||em;S.email=em;S.cats=[];S.cat=null;
+  S.gestor={nome:q.nome||em,email:em,admin,cats:(q.categorias||[]).map(c=>typeof c==='string'?c:(c&&c.id)).filter(Boolean),ver:null};
+  G.devs=null;save();pintaAmbiente();pintaGestor();
+}
+async function gestorCarrega(){
+  if(G.lendo)return;G.lendo=true;G.erro='';
+  try{
+    const e=await rpc('estrutura');
+    const vis=['digital','still'],minhas=S.gestor.admin?null:S.gestor.cats;
+    G.cats=(e.categorias||[]).filter(c=>vis.includes(c.id)&&(!minhas||minhas.includes(c.id)))
+      .sort((a,b)=>(a.ordem||0)-(b.ordem||0))
+      .map(c=>({id:c.id,nome:c.nome,cor:c.cor,codigo:c.codigo||'',config:Object.assign({},CAT_PADRAO[c.id]||{},c.config||{})}));
+    const devs=[];
+    for(const c of G.cats){const j=await rpc('desenvolvedores_lista',{p_categoria:c.id});
+      (j.desenvolvedores||[]).filter(d=>d.ativo!==false&&(d.vinculos||[]).some(v=>v.categoria===c.id&&!v.fim))
+        .forEach(d=>devs.push(Object.assign({},d,{cat:c.id,catNome:c.nome,codigo:((d.vinculos||[]).find(v=>v.categoria===c.id)||{}).codigo||''})))}
+    G.devs=devs;
+  }catch(e){if(e.semSessao)return saiGestor(e.message);G.erro=e.message||'Não consegui ler a equipe.';G.devs=G.devs||[]}
+  finally{G.lendo=false}
+}
+async function pintaGestor(){
+  DESBLOQ=false;fecharGaveta&&fecharGaveta();
+  const nome=esc((S.gestor&&S.gestor.nome)||'');
+  if(!G.devs){telaEntrada('','<div class="dica">Olá, <b>'+nome+'</b>. Carregando a equipe…</div>');await gestorCarrega();if(!ehGestor())return}
+  const quando=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'nunca';
+  let h='<div class="dica">Olá, <b>'+nome+'</b>. Escolha o desenvolvedor para ver o app como ele vê: missões, clientes, rota do dia e o que já registrou. É só para ver: nada é registrado em nome dele.</div>';
+  G.cats.forEach(c=>{const l=G.devs.filter(d=>d.cat===c.id).sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
+    if(!l.length)return;
+    h+='<div class="gcat">'+esc(String(c.nome||c.id).toUpperCase())+'</div>'+l.map(d=>'<button class="gdev" data-g="'+esc(d.login)+'|'+esc(c.id)+'">'+esc(d.nome)+
+      '<small>'+esc(d.codigo||d.login)+' · último acesso ao app: '+esc(quando(d.ultimoAcesso))+'</small></button>').join('')});
+  if(!G.devs.length)h+='<div class="dica">'+(G.erro?'Não consegui ler a equipe: '+esc(G.erro):'Nenhum desenvolvedor ativo nas suas categorias.')+'</div>';
+  h+='<button class="gsai" id="gsai">Sair da visão do gestor</button>';
+  telaEntrada('',h);
+  document.querySelectorAll('#login [data-g]').forEach(b=>b.onclick=()=>{const [l,c]=b.getAttribute('data-g').split('|');gestorVer(l,c)});
+  $('gsai').onclick=()=>saiGestor();
+}
+function gestorVer(login,cat){
+  const d=(G.devs||[]).find(x=>x.login===login&&x.cat===cat),c=G.cats.find(x=>x.id===cat);if(!d||!c)return;
+  const gs=S.gestor;trocaDeUsuario();S.amb='gestor';S.gestor=gs;
+  S.gestor.ver={login:d.login,nome:d.nome,cat:c.id,catNome:c.nome,codigo:d.codigo||'',email:d.email||'',ultimoAcesso:d.ultimoAcesso||null,
+    ativo:d.ativo!==false,senhaPropria:!!d.senhaPropria};
+  S.login=d.login;S.nome=d.nome;S.cats=[c];S.cat=c.id;save();pintaAmbiente();
+  entraNoApp();
+}
+function gestorPerfil(){
+  const v=S.gestor&&S.gestor.ver;if(!v)return;
+  const n=PESQS.reduce((a,p)=>a+p.clientes.length,0),
+    feitas=PESQS.reduce((a,p)=>a+Object.values(S.pesq.rs[p.id]||{}).filter(g=>PQ_VOLTAR.indexOf(g.situacao)<0).length,0);
+  const lin=(k,x)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha,#E5E7EB)"><span style="color:#5B6270">'+esc(k)+'</span><b style="text-align:right">'+esc(x)+'</b></div>';
+  abreFolha('Perfil do desenvolvedor',
+    lin('Nome',v.nome)+lin('Código',v.codigo||v.login)+lin('Categoria',v.catNome||'')+lin('E-mail',v.email||'—')+
+    lin('Último acesso ao app',v.ultimoAcesso?new Date(v.ultimoAcesso).toLocaleString('pt-BR'):'nunca')+
+    lin('Missões ativas',String(PESQS.length))+lin('Clientes nas missões',String(n))+lin('Atendimentos concluídos',String(feitas))+
+    '<p style="color:#5B6270;font-size:13px;margin-top:14px">Você está na visão do gestor: vê o que o '+esc(String(v.nome).split(' ')[0])+' vê no app, sem registrar nada em nome dele. Para ver outro desenvolvedor, toque em Trocar na faixa do topo.</p>',
+    'Fechar');
+}
+function saiGestor(msg){
+  fecharGaveta&&fecharGaveta();
+  trocaDeUsuario();saiDoServidor();
+  S.amb='';S.login='';S.nome='';S.cats=[];S.cat=null;S.gestor=null;G.devs=null;
+  save();pintaAmbiente();pintaCatsel();try{$('faixas').innerHTML=''}catch(e){}
+  pintaLogin(msg);
+}
+/* o que o app pediria ao servidor, respondido com as funções do portal, só com o que é do desenvolvedor escolhido */
+async function gestorRpc(nome,a){
+  const v=S.gestor&&S.gestor.ver;
+  if(!v)throw new Error('Escolha um desenvolvedor');
+  const cat={p_categoria:v.cat};
+  if(nome==='sincronizar')return {eu:{login:v.login,nome:v.nome,categorias:S.cats},plano:null,visitas:[],mensagens:[]};
+  if(nome==='minhas_visitas')return {visitas:[]};
+  if(nome==='diagnostico')return {gestor:true};
+  if(nome==='minhas_frentes'){const j=await rpc('frentes',cat);return {ok:true,frentes:j.frentes||[]}}
+  if(nome==='minhas_pesquisas'||nome==='minha_pesquisa'){
+    const lista=((await rpc('pesquisas',cat)).pesquisas||[]).filter(p=>p.status==='ativa'),out=[];
+    for(const p of lista){
+      const j=await rpc('pesquisa_dados',Object.assign({p_id:p.id,p_versao:null,p_desde:null},cat));
+      if(!j||!j.pesquisa)continue;
+      const cl=(j.clientes||[]).filter(c=>c.dev===v.login);if(!cl.length)continue;
+      const resp=(j.respostas||[]).filter(r=>r.devLogin===v.login).map(r=>({cod:String(r.cod),nome:r.nome||'',rota:r.rota||'',pesquisa:p.id,
+        situacao:r.situacao||(r.r||{}).situacao,r:Object.assign({situacao:r.situacao},r.r||{}),data:r.data||'',hora:String(r.hora||'').slice(0,5),
+        quando:r.quando||r.recebidoEm||'',tentativas:r.tentativas||1,dist:r.dist,duracao_seg:r.duracao_seg}));
+      const P=j.pesquisa;
+      out.push({id:p.id,versao:String(P.versao||p.versao||'')+'|'+v.login+'|'+resp.length,nome:P.nome||p.nome,escopo:P.escopo||p.escopo||'',
+        formulario:P.formulario||p.formulario||'',perguntas:P.perguntas||[],clientes:cl,respostas:resp});
+    }
+    if(nome==='minha_pesquisa')return out[0]||{};
+    const vs=(a&&a.p_versoes)||{};
+    return {ok:true,pesquisas:out.map(p=>vs[p.id]===p.versao?{id:p.id,versao:p.versao,igual:true}:p)};
+  }
+  /* envios: a visão do gestor não grava nada */
+  return {ok:true,gravadas:0,recusadas:[],avisos:[]};
+}
 /* sai da demonstração: apaga tudo o que foi feito nela e volta para a entrada normal */
 function saiDemo(){
   fecharGaveta();
@@ -1317,6 +1434,7 @@ async function token(){
 const APP_CAT_FUNCS=['sincronizar','minhas_frentes','minhas_pesquisas','minha_pesquisa','gravar_visitas','gravar_pesquisas','minhas_visitas'];
 function comCatApp(nome,args){return S.cat&&APP_CAT_FUNCS.indexOf(nome)>=0?Object.assign({},args||{},{p_categoria:S.cat}):args}
 async function rpc(nome,args,tentou,calado){
+  if(ehGestor()&&GESTOR_APP.has(nome))return gestorRpc(nome,args);   /* visão do gestor: lê o que é do desenvolvedor escolhido */
   const tk=await token(),pf=perfilBanco();
   const r=await pede('/rest/v1/rpc/'+nome,{method:'POST',headers:{apikey:SUPA.chave,
     Authorization:'Bearer '+tk,'Content-Type':'application/json',
@@ -1435,10 +1553,11 @@ async function entrar(){
       S.amb='teste';
       try{q=await rpc('quem_sou',null,false,true)}catch(e2){if(e2.semSessao)throw e2;throw e}
     }
+    if(q.papel!=='desenvolvedor'&&ehPapelGestor(q)&&!ehTeste())return entraGestor(q,em);
     if(q.papel!=='desenvolvedor'){
       S.amb=ambAntes;
       await saiDoServidor();
-      return pintaLogin('Esta conta não é de desenvolvedor. Use o painel do RTM.');
+      return pintaLogin('Esta conta não é de desenvolvedor nem de gestor do portal.');
     }
     if(S.login&&S.login!==q.login){
       const fila=pendentes().length;
@@ -1614,6 +1733,7 @@ async function confere2(p,v){
 /* qual tela de entrada mostrar ao abrir o app */
 function abreEntrada(){
   if(ehDemo())return SESSAO?entraNoApp():saiDemo();   /* a demonstração não tem PIN */
+  if(ehGestor())return !SESSAO?saiGestor('Sua sessão expirou. Entre de novo com a senha.'):(S.gestor&&S.gestor.ver?entraNoApp():pintaGestor());
   const p=lePin();
   /* já digitou o PIN hoje neste aparelho: entra direto */
   if(SESSAO&&S.login&&p&&p.login===S.login)return pinValeHoje(p)?entraNoApp():pintaPin();
@@ -1647,6 +1767,7 @@ async function saiDoServidor(){
     headers:{apikey:SUPA.chave,Authorization:'Bearer '+tk}}).catch(()=>{});
 }
 function sair(){
+  if(ehGestor()){if(confirm('Sair da visão do gestor?'))saiGestor();return}
   if(ehDemo()){if(confirm('Sair da demonstração?\n\nO que você fez nela é apagado deste aparelho.'))saiDemo();return}
   if(pendentes().length&&!confirm('Há '+pendentes().length+
     ' visita(s) ainda não enviadas. Elas ficam guardadas neste aparelho. Sair mesmo assim?'))return;
@@ -1961,6 +2082,7 @@ const diaLocal=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth(
 function posDentro(){const c=monCfg(catCfg().monitor),m=monAgora();return (c.dias||[]).indexOf(new Date().getDay())>=0&&m>=monH(c.inicio)&&m<=monH(c.fim)}
 function posHoje(){const dia=diaLocal();if(!S.posHoje||S.posHoje.dia!==dia)S.posHoje={dia,pts:[],avisados:[]};return S.posHoje}
 function posColhe(forca){
+  if(ehGestor())return;
   if(!DESBLOQ||document.hidden||!navigator.geolocation||!posDentro())return;
   const c=monCfg(catCfg().monitor);
   if(!forca&&Date.now()-posUlt<(c.intervaloMin*60000-20000))return;
@@ -2322,6 +2444,9 @@ function pintaFaixas(){
       '<button class="x" onclick="event.stopPropagation();dispensaMsg()" '+
         'aria-label="Dispensar">&times;</button></div>';
   }
+  if(ehGestor()&&S.gestor&&S.gestor.ver)h='<div class="fx gestor" onclick="gestorPerfil()"><span class="mini ic gestor">'+svg('info',2)+'</span>'+
+    '<div class="tx"><b>Vendo como '+esc(S.gestor.ver.nome)+'</b><span>Visão do gestor · '+esc(S.gestor.ver.catNome||'')+' · só leitura. Toque para ver o perfil.</span></div>'+
+    '<span class="ver" onclick="event.stopPropagation();pintaGestor()">Trocar</span></div>'+h;
   if(ehDemo()&&tela_!=='pesqform'&&tela_!=='form')h='<div class="fx demo" onclick="sair()"><span class="mini ic demo">'+svg('info',2)+'</span>'+
     '<div class="tx"><b>Demonstração</b><span>Clientes de exemplo. Nada do que você fizer é enviado.</span></div><span class="ver">Sair</span></div>'+h;
   if(NOVA_VERSAO)h='<div class="fx nv" onclick="atualizaApp()"><span class="mini ic nv">'+svg('sinc',2)+'</span>'+
@@ -2648,6 +2773,7 @@ function abrir(cnpj){
   tela('plano');
 }
 function abreFormulario(){
+  if(ehGestor())return toast('Visão do gestor: só para ver. Quem registra é o desenvolvedor.');
   /* retoma exatamente onde parou: o rascunho tem prioridade sobre o registro salvo */
   const rasc=(S.andamento&&S.andamento.cnpj===cur.cnpj)?S.andamento.rascunho:null;
   tmp=rasc
@@ -4354,7 +4480,7 @@ function aplicaPesquisas(lista){
   novas.forEach(p=>{const m=pqMapa(p.id);
     (Array.isArray(p.respostas)?p.respostas:[]).forEach(g=>{
       const k=String(g&&g.cod||'');
-      if(k&&g.r&&!m[k])m[k]=Object.assign({},g,{enviado:true});
+      if(k&&g.r&&(!m[k]||ehGestor()))m[k]=Object.assign({},g,{enviado:true});   /* na visão do gestor, o servidor manda */
     });
     delete p.respostas;
   });
@@ -4511,6 +4637,7 @@ function pqAbre(cod){
   pqComeca(cod);
 }
 function pqComeca(cod,base){
+  if(ehGestor())return toast('Visão do gestor: só para ver. Quem registra é o desenvolvedor.');
   if(!PESQ)return toast('Nenhuma pesquisa aberta');
   const a=S.pesq.andamento,mesma=!!a&&a.cod===cod&&String(a.pid||'')===String(PESQ.id);
   /* só existe uma pesquisa em andamento por vez: começar outra descarta a anterior */
@@ -4705,6 +4832,7 @@ function pqResumo(r,novo){
 }
 function pqSalva(){
   if(!PQ)return;
+  if(ehGestor())return toast('Visão do gestor: só para ver.');
   /* a resposta entra na pesquisa em que foi começada, mesmo que outra esteja aberta */
   if(PQ.pid&&(!PESQ||PESQ.id!==PQ.pid)&&PESQS.some(p=>p.id===PQ.pid))pqEscolhe(PQ.pid);
   if(!PESQ)return toast('Esta pesquisa não está mais disponível');
