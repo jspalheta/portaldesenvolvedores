@@ -2823,7 +2823,7 @@ liga.desemp=()=>{
      "Concluída pelo CV" (o vendedor fez antes do trabalho do desenvolvedor); o resto é o que o desenvolvedor vai buscar.
    - O desenvolvedor visita o cliente na véspera do dia de visita do vendedor, para o pedido entrar na visita seguinte. */
 const MG_CFG={nome:'Desafio Q4 - Missão Guiada DEZ',url:'https://jspalheta.github.io/missaoguiada/',meta:18,
-  inicio:'2026-12-14',fim1:'2026-12-23',prazo:'2026-12-31',feriados:['2026-12-25','2027-01-01'],cap:20,
+  inicio:'2026-12-15',fim1:'2026-12-23',prazo:'2026-12-31',feriados:['2026-12-25','2027-01-01'],cap:20,
   grupos:[{quem:/rafael/i,login:'dig1',rotas:['312','313','316','317','324']},{quem:/yucann/i,login:'dig2',rotas:['113','114','117','225','226']}],
   form:'Digital - Missão Guiada'};
 const MG_MIS=['Traga de Volta','Aumente a Família','Mesa de Fim de Ano','Digital · pedido no BandToGo'];
@@ -2894,7 +2894,7 @@ function mgPlano(base){
     const pref=[];[1,2,0].forEach(k=>dv.forEach(v=>{const w=((v-1-k+5)%5)+1;if(!pref.includes(w))pref.push(w)}));
     cli.push({c,rt,dev:mgDevDaRota(rt),ts,feitas,cv:feitas===ts.length,pref:pref.length?pref:[1,2,3,4,5],d1:null,d2:null});
   });
-  /* 1ª visita (de 14 a 23/12) e retorno uma semana depois, escolhidos juntos para nenhum dia passar de 20 visitas:
+  /* 1ª visita (de 15 a 23/12) e retorno uma semana depois, escolhidos juntos para nenhum dia passar de 20 visitas:
      tenta a véspera do vendedor, depois dois dias antes, por fim o mesmo dia; quem tem menos opção escolhe primeiro */
   const sem1=datas.filter(i=>i<=MG_CFG.fim1);
   /* retorno: pelo menos uma semana depois, num dia possível (de preferência a véspera do vendedor), o menos cheio */
