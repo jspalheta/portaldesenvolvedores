@@ -675,7 +675,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.5.0';
+const VERSAO='3.5.1';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -1134,48 +1134,90 @@ DEMO.br=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
 /* dias úteis a partir de hoje (se hoje é sábado ou domingo, a partir de segunda) */
 DEMO.uteis=n=>{const l=[],d=new Date();d.setHours(12,0,0,0);
   while(l.length<n){const w=d.getDay();if(w>0&&w<6)l.push(DEMO.iso(d));d.setDate(d.getDate()+1)}return l};
-/* a missão de mentira: 4 dias de 10 clientes, com retorno 5 dias úteis depois */
-DEMO.missao=function(){
-  const datas=DEMO.uteis(9),hoje=datas[0];
-  const TIPOS=['Mercearia','Bar','Lanchonete','Padaria','Conveniência','Restaurante','Distribuidora','Empório'];
-  const NOMES=['do Cerrado','Boa Vista','Sol Nascente','Bela Vista','Dois Irmãos','Estrela','Primavera','Ipê Amarelo','Buriti','Santa Luzia','do Parque','Avenida'];
-  const BAIR=['Jardim Exemplo','Setor Modelo','Vila Demonstração','Parque Fictício','Residencial Teste'];
-  const VEND=[['Consultor Exemplo A','62990000001'],['Consultor Exemplo B','62990000002'],['Consultor Exemplo C','62990000003']];
-  const clientes=[];
-  for(let dia=0;dia<4;dia++)for(let s=0;s<10;s++){
-    const n=dia*10+s+1,b=BAIR[(dia+s)%BAIR.length],v=VEND[n%3],app=n%3!==0;
-    const nome=TIPOS[n%TIPOS.length]+' '+NOMES[n%NOMES.length];
-    const lat=-16.82+dia*0.012+((n*37)%100)/9000,lon=-49.25+((n*53)%100)/9000-0.005;
-    const tel='(62) 3000-'+String(1000+n);
-    clientes.push({cod:String(9100000+n),nome,lat:+lat.toFixed(6),lon:+lon.toFixed(6),
-      rota:'Dia '+(dia+1)+' · '+DEMO.br(datas[dia])+' e '+DEMO.br(datas[dia+5]),
-      bairro:p2(s+1)+' · '+b,cidade:'Aparecida de Goiânia',seg:app?'Com app, sem compra':'Sem app: cadastrar',
-      consultor:v[0],sv:'Sv. Exemplo',gc:'Gc. Exemplo',dev:'demo',
-      dados:{whatsConsultor:'55'+v[1],grupos:[
-        ['Cadastro',[['Nome Fantasia',nome],['Razão Social',nome+' LTDA (exemplo)'],['CNPJ / CPF','00.000.000/0001-'+p2(n)],
-          ['Data de cadastro','1'+(n%9)+'.0'+(1+n%9)+'.2019'],['Parceria',['Bronze','Prata','Ouro'][n%3]],['Canal',TIPOS[n%TIPOS.length]],
-          ['Segmentação',['Mista','Bebidas','Alimentos'][n%3]],['Digitalizado B2B',app?'Sim':'Não']]],
-        ['Contato e endereço',[['Telefone Cliente',tel],['Endereço','Rua de Exemplo '+n],['Bairro',b],['CEP','74900-000'],['Cidade','Aparecida de Goiânia']]],
-        ['Comercial',[['Rota','R'+(100+n%7)],['Periodicidade','Semanal'],['Dia de visita do vendedor',['Seg','Ter','Qua','Qui','Sex'][n%5]],['Forma Pagamento',n%2?'A Prazo':'À Vista']]],
-        ['Equipe de vendas',[['Vendedor',v[0]],['Telefone Vendedor',v[1]],['Supervisão','Sv. Exemplo'],['Supervisor','Supervisor Exemplo'],['Gerência Comercial','Gc. Exemplo']]]]}});
-  }
-  return {pesquisa:{id:'DEMO-DIGITAL',versao:'DEMO-DIGITAL.'+hoje,nome:'Digital · Positivação (demonstração)',
-            escopo:'Digital · dados de exemplo',formulario:'DEMO-B2B',perguntas:DEMO.perguntas,clientes},
-          frente:{id:'DEMO-DIGITAL',inicio:hoje,prazo:datas[8],ordem:1}};
+/* as missões de mentira, iguais às que os desenvolvedores de Digital têm hoje:
+   1) Positivação Aparecida: filtros por dia (ontem, hoje, próximo dia útil) e "Já atendidos (backup)" com respostas;
+   2) Missão Guiada (Desafio Q4): começa dois dias úteis depois de hoje, rotas de vendedor, 1ª visita e retorno,
+      clientes "Concluída pelo CV" sem visita marcada e o formulário próprio. Tudo inventado. */
+DEMO.SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+DEMO.util=(iso,n)=>{const d=new Date(iso+'T12:00:00');let k=0;const s=n<0?-1:1;
+  while(k<Math.abs(n)){d.setDate(d.getDate()+s);const w=d.getDay(),md=DEMO.iso(d).slice(5);if(w>0&&w<6&&md!=='12-25'&&md!=='01-01')k++}return DEMO.iso(d)};
+DEMO.dow=iso=>DEMO.SEM[new Date(iso+'T12:00:00').getDay()];
+DEMO.TIPOS=['Mercearia','Bar','Lanchonete','Padaria','Conveniência','Restaurante','Distribuidora','Empório'];
+DEMO.NOMES=['do Cerrado','Boa Vista','Sol Nascente','Bela Vista','Dois Irmãos','Estrela','Primavera','Ipê Amarelo','Buriti','Santa Luzia','do Parque','Avenida'];
+DEMO.BAIR=['Jardim Exemplo','Setor Modelo','Vila Demonstração','Parque Fictício','Residencial Teste'];
+DEMO.VEND=[['Consultor Exemplo A','62990000001'],['Consultor Exemplo B','62990000002'],['Consultor Exemplo C','62990000003']];
+DEMO.ficha=(n,nome,b,v,app)=>[
+  ['Cadastro',[['Nome Fantasia',nome],['Razão Social',nome+' LTDA (exemplo)'],['CNPJ / CPF','00.000.000/0001-'+p2(n%100)],
+    ['Parceria',['Bronze','Prata','Ouro'][n%3]],['Canal',DEMO.TIPOS[n%DEMO.TIPOS.length]],['Digitalizado B2B',app?'Sim':'Não']]],
+  ['Contato e endereço',[['Telefone Cliente','(62) 3000-'+String(1000+n)],['Endereço','Rua de Exemplo '+n],['Bairro',b],['CEP','74900-000'],['Cidade','Aparecida de Goiânia']]],
+  ['Comercial',[['Rota','R'+(100+n%7)],['Periodicidade','Semanal'],['Dia de visita do vendedor',['Seg','Ter','Qua','Qui','Sex'][n%5]],['Forma Pagamento',n%2?'A Prazo':'À Vista']]],
+  ['Equipe de vendas',[['Vendedor',v[0]],['Telefone Vendedor',v[1]],['Supervisão','Sv. Exemplo'],['Gerência Comercial','Gc. Exemplo']]]];
+DEMO.cli=(n,rota,ordem,extra)=>{
+  const b=DEMO.BAIR[n%DEMO.BAIR.length],v=DEMO.VEND[n%3],app=n%3!==0,nome=DEMO.TIPOS[n%DEMO.TIPOS.length]+' '+DEMO.NOMES[n%DEMO.NOMES.length];
+  const lat=-16.82+((n*29)%60)/1500,lon=-49.27+((n*53)%60)/1500;
+  return Object.assign({cod:String(9100000+n),nome,lat:+lat.toFixed(6),lon:+lon.toFixed(6),rota,bairro:p2(ordem)+' · '+b,
+    cidade:'Aparecida de Goiânia',seg:app?'Com app, sem compra em nov':'Sem app: cadastrar',consultor:v[0],sv:'Sv. Exemplo',gc:'Gc. Exemplo',dev:'demo',
+    dados:{whatsConsultor:'55'+v[1],grupos:DEMO.ficha(n,nome,b,v,app)}},extra||{})};
+DEMO.hoje=()=>{const d=new Date();d.setHours(12,0,0,0);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return DEMO.iso(d)};
+DEMO.missoes=function(){
+  const hoje=DEMO.hoje(),ontem=DEMO.util(hoje,-1),prox=DEMO.util(hoje,1);
+  const rot=(n,iso)=>'Dia '+n+' · '+DEMO.br(iso)+' ('+DEMO.dow(iso)+')';
+  /* 1) Positivação Aparecida */
+  const cl=[],resp=[];let n=0;
+  [[rot(6,ontem),8],[rot(7,hoje),8],[rot(8,prox),8],['Já atendidos (backup)',8]].forEach(([r,q])=>{for(let i=1;i<=q;i++)cl.push(DEMO.cli(++n,r,i))});
+  const R=[['falou',{f_app:'nao_usa',f_app_motivo:['prefere_consultor'],f_nao_comprou:['outro'],f_positivou:'consultor',f_cons_freq:'semanal',f_cons_nota:9,f_obs:'Já compra com o consultor toda semana.'}],
+    ['fechado',{}],['falou',{f_app:'usa',f_nao_comprou:['estoque'],f_positivou:'app',f_valor:180,f_cons_freq:'semanal',f_cons_nota:10}],
+    ['ausente',{}],['falou',{f_app:'nao_usa',f_app_motivo:['dificil'],f_nao_comprou:['entrega'],f_positivou:'depois',f_cons_freq:'quinzenal',f_cons_nota:7,f_obs:'Teve pedido atrasado em novembro.'}],
+    ['funcionario',{}],['falou',{f_app:'sem_cadastro',f_cadastro:'feito',f_nao_comprou:['preco'],f_positivou:'nao',f_cons_freq:'quase_nunca',f_cons_nota:4}],['fechado',{}]];
+  const responde=(c,k,dia,hora)=>{const [sit,rr]=R[k%R.length];
+    resp.push({cod:c.cod,nome:c.nome,rota:c.rota,pesquisa:'DEMO-AP',situacao:sit,r:Object.assign({situacao:sit},rr),
+      data:DEMO.br(dia)+'/'+dia.slice(0,4),hora,quando:dia+'T'+hora+':00-03:00',tentativas:1})};
+  cl.slice(0,6).forEach((c,i)=>responde(c,i,ontem,p2(8+i)+':'+p2(10+i*7)));                    /* ontem: 6 de 8 */
+  cl.slice(24).forEach((c,i)=>responde(c,i+2,DEMO.util(hoje,-3-(i%3)),p2(9+i)+':15'));          /* backup: todos atendidos */
+  const ap={pesquisa:{id:'DEMO-AP',versao:'DEMO-AP.'+hoje,nome:'Digital · Positivação Aparecida (demonstração)',
+      escopo:'Digital · dados de exemplo',formulario:'DEMO-B2B',perguntas:DEMO.perguntas,clientes:cl,respostas:resp},
+    frente:{id:'DEMO-AP',inicio:DEMO.util(hoje,-7),prazo:prox,ordem:2}};
+  /* 2) Missão Guiada */
+  const ini=DEMO.util(hoje,2),dias=[];for(let i=0;i<12;i++)dias.push(DEMO.util(ini,i));
+  const MIS=[['Traga de Volta','Cerveja Exemplo 600 ml'],['Aumente a Família','Refrigerante Exemplo 2 L'],['Mesa de Fim de Ano','Kit Fim de Ano Exemplo'],['Digital · pedido no BandToGo','']];
+  const mg=[];let k=100;
+  [['312',6],['313',6]].forEach(([rt,q],ri)=>{for(let i=1;i<=q;i++){k++;
+    const cv=i>q-2,parcial=i===1,ts=parcial?[MIS[0],MIS[1]]:[MIS[(i+ri)%4]];
+    const d1=dias[(i-1)%5+ri],d2=dias[(i-1)%5+ri+5];
+    const linhas=[];ts.forEach((t,j)=>{const s=ts.length>1?' '+(j+1):'';
+      linhas.push(['Missão'+s,t[1]?t[0]+' · '+t[1]:t[0]],['Por que este cliente'+s,'Comprava este item até setembro (exemplo)'],
+        ['Argumento'+s,'Giro garantido nas festas, preço especial no BandToGo (exemplo)'],
+        ['Situação no início'+s,(cv||(parcial&&j===0))?'Concluída pelo vendedor (CV) antes do desenvolvedor':'Pendente: é o que o desenvolvedor vai buscar'])});
+    linhas.push(['Meta da rota '+rt,'18 tarefas concluídas até '+DEMO.br(dias[11])]);
+    const c=DEMO.cli(k,cv?'Concluída pelo CV · sem visita marcada':'Dia '+(((i-1)%5+ri)+1)+' · '+DEMO.br(d1)+' e '+DEMO.br(d2),i,
+      {seg:cv?'Concluída pelo CV':parcial?'1 de 2 concluída pelo CV':ts.map(t=>t[0].replace(' · pedido no BandToGo','')).join(' + ')});
+    c.dados.grupos=[['Missão Guiada · rota '+rt,linhas]].concat(c.dados.grupos);
+    c.dados.mg={rt,t:ts.map((t,j)=>({mis:t[0],pc:String(j+1),prod:t[1],i:(cv||(parcial&&j===0))?1:0}))};
+    mg.push(c)}});
+  const g={pesquisa:{id:'DEMO-MG',versao:'DEMO-MG.'+hoje,nome:'Desafio Q4 - Missão Guiada DEZ (demonstração)',
+      escopo:'Digital · Desafio Q4 · rotas de vendedor (exemplo)',formulario:'DEMO-MG',perguntas:DEMO.perguntasMG,clientes:mg},
+    frente:{id:'DEMO-MG',inicio:ini,prazo:dias[11],ordem:1}};
+  return [g,ap];
 };
+DEMO.perguntasMG=[
+ {id:'apresentou',t:'Apresentou a missão (o produto e o argumento) ao cliente?',tipo:'uma',ops:[['sim','Sim'],['nao','Não foi possível']]},
+ {id:'positivou',t:'O cliente aceitou incluir o produto no pedido?',tipo:'uma',se:{apresentou:['sim']},
+  ops:[['app','Sim, pediu agora pelo app (BandToGo)'],['consultor','Sim, vai pedir com o vendedor na visita'],['depois','Não, vai pensar ou pedir depois'],['nao','Não quer']],alerta:['depois','nao']},
+ {id:'nao_comprou',t:'Por que o cliente não aceitou?',tipo:'varias',se:{positivou:['depois','nao']},
+  ops:[['preco','Preço'],['estoque','Ainda tem estoque'],['nao_vende','Não vende esse produto'],['espaco','Sem espaço na geladeira ou prateleira'],['prazo','Prazo ou forma de pagamento'],['concorrente','Compra do concorrente'],['outro','Outro motivo']]},
+ {id:'app',t:'O cliente usa o aplicativo B2B (BandToGo)?',tipo:'uma',ops:[['usa','Sim, usa o app'],['nao_usa','Tem cadastro, mas não usa'],['sem_cadastro','Não tem cadastro no app']]},
+ {id:'obs',t:'Observação para o vendedor',tipo:'texto',opc:true}];
 /* o que o servidor responderia, função por função */
 DEMO.rpc=function(nome,a){
   a=a||{};
   if(nome==='quem_sou')return {papel:'desenvolvedor',login:'demo',nome:'Gestor (demonstração)',precisaCriarSenha:false,categorias:DEMO.cats};
   if(nome==='sincronizar')return {eu:{login:'demo',nome:'Gestor (demonstração)',categorias:DEMO.cats},plano:null,visitas:[],
     mensagens:[{id:'demo-1',titulo:'Bem-vindo à demonstração',de:'Coordenação',data:DEMO.iso(new Date()),
-      texto:'Esta é uma missão de exemplo, com clientes inventados. Pode abrir a ficha, registrar atendimentos e tirar foto à vontade: nada sai deste aparelho e nada chega ao portal. Para terminar, use Sair no menu.'}]};
-  if(nome==='minhas_frentes')return {ok:true,frentes:[DEMO.missao().frente]};
-  if(nome==='minhas_pesquisas'){
-    const p=DEMO.missao().pesquisa,v=(a.p_versoes||{})[p.id];
-    return {ok:true,pesquisas:[v===p.versao?{id:p.id,versao:p.versao,igual:true}:Object.assign({respostas:[]},p)]};
-  }
-  if(nome==='minha_pesquisa'){const p=DEMO.missao().pesquisa;return a.p_versao===p.versao?{id:p.id,versao:p.versao,igual:true}:Object.assign({respostas:[]},p)}
+      texto:'Aqui estão as duas missões que os desenvolvedores de Digital têm hoje, com clientes inventados: a Positivação de Aparecida (ontem, hoje, o próximo dia e o backup dos já atendidos) e a Missão Guiada do Desafio Q4, que começa daqui a dois dias úteis. Pode abrir a ficha, registrar atendimentos e tirar foto à vontade: nada sai deste aparelho e nada chega ao portal. Para terminar, use Sair no menu.'}]};
+  if(nome==='minhas_frentes')return {ok:true,frentes:DEMO.missoes().map(m=>m.frente)};
+  if(nome==='minhas_pesquisas'){const vs=a.p_versoes||{};
+    return {ok:true,pesquisas:DEMO.missoes().map(m=>{const p=m.pesquisa;return vs[p.id]===p.versao?{id:p.id,versao:p.versao,igual:true}:Object.assign({respostas:[]},p)})}}
+  if(nome==='minha_pesquisa'){const p=DEMO.missoes()[0].pesquisa;return a.p_versao===p.versao?{id:p.id,versao:p.versao,igual:true}:Object.assign({respostas:[]},p)}
   if(nome==='gravar_visitas')return {ok:true,gravadas:(a.p_visitas||[]).length,recusadas:[],avisos:[]};
   if(nome==='gravar_pesquisas')return {ok:true,gravadas:(a.p_respostas||[]).length,recusadas:[]};
   if(nome==='minhas_visitas')return {visitas:[]};
