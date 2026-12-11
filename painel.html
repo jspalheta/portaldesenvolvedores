@@ -2894,19 +2894,22 @@ function mgPlano(base){
     const pref=[];[1,2,0].forEach(k=>dv.forEach(v=>{const w=((v-1-k+5)%5)+1;if(!pref.includes(w))pref.push(w)}));
     cli.push({c,rt,dev:mgDevDaRota(rt),ts,feitas,cv:feitas===ts.length,pref:pref.length?pref:[1,2,3,4,5],d1:null,d2:null});
   });
-  /* 1ª visita (de 15 a 23/12) e retorno uma semana depois, escolhidos juntos para nenhum dia passar de 20 visitas:
-     tenta a véspera do vendedor, depois dois dias antes, por fim o mesmo dia; quem tem menos opção escolhe primeiro */
-  const sem1=datas.filter(i=>i<=MG_CFG.fim1);
-  /* retorno: pelo menos uma semana depois, num dia possível (de preferência a véspera do vendedor), o menos cheio */
-  const ret=(x,d1)=>{const ok=datas.filter(j=>(mgDt(j)-mgDt(d1))>=7*864e5),bom=ok.filter(j=>x.pref.includes(wd(j)));
-    const l=(bom.length?bom:ok).slice().sort((p,q)=>cg(x.dev,p)-cg(x.dev,q)||x.pref.indexOf(wd(p))-x.pref.indexOf(wd(q))||p.localeCompare(q));
-    if(l.length)return l[0];const perto=datas.filter(j=>(mgDt(j)-mgDt(d1))>=4*864e5);return perto.sort((p,q)=>cg(x.dev,p)-cg(x.dev,q))[0]||null};
-  cli.filter(x=>!x.cv).sort((a,b)=>a.pref.length-b.pref.length||a.rt.localeCompare(b.rt)).forEach(x=>{
+  /* teto de 20 visitas por dia para cada desenvolvedor, contando 1ª visita e retorno.
+     1º) a 1ª visita de todos (de 15 a 23/12): a véspera do vendedor, depois dois dias antes, por fim o mesmo dia;
+         quem tem menos opção escolhe primeiro e, entre os dias possíveis, fica o menos cheio.
+     2º) o retorno, pelo menos uma semana depois, só onde ainda cabe no dia: vai primeiro para quem tem mais tarefas
+         pendentes; de preferência na véspera do vendedor. Quem não couber fica sem retorno marcado (volta se precisar). */
+  const sem1=datas.filter(i=>i<=MG_CFG.fim1),cap=MG_CFG.cap;
+  const pend=cli.filter(x=>!x.cv);
+  pend.slice().sort((a,b)=>a.pref.length-b.pref.length||a.rt.localeCompare(b.rt)||String(a.c.cod).localeCompare(String(b.c.cod))).forEach(x=>{
     let best=null;
-    x.pref.forEach((w,rank)=>sem1.filter(i=>wd(i)===w).forEach(d1=>{const d2=ret(x,d1),sc=Math.max(cg(x.dev,d1),d2?cg(x.dev,d2):0);
-      const cabe=sc<MG_CFG.cap,k=[cabe?0:1,cabe?rank:sc,sc,d1];if(!best||mgMenor(k,best.k))best={k,d1,d2}}));
-    if(!best){const d1=sem1.sort((a,b)=>cg(x.dev,a)-cg(x.dev,b))[0];best={d1,d2:ret(x,d1)}}
-    x.d1=best.d1;x.d2=best.d2;soma(x.dev,x.d1);if(x.d2)soma(x.dev,x.d2)});
+    x.pref.forEach((w,rank)=>sem1.filter(i=>wd(i)===w).forEach(d1=>{const n=cg(x.dev,d1),k=[n<cap?0:1,rank,n,d1];if(!best||mgMenor(k,best.k))best={k,d1}}));
+    if(!best||best.k[0]){const l=sem1.filter(i=>cg(x.dev,i)<cap).sort((p,q)=>cg(x.dev,p)-cg(x.dev,q)||p.localeCompare(q));if(l.length)best={d1:l[0]};else if(!best)best={d1:sem1.slice().sort((p,q)=>cg(x.dev,p)-cg(x.dev,q))[0]}}
+    x.d1=best.d1;soma(x.dev,x.d1)});
+  const ret=(x,dias)=>{const ok=datas.filter(j=>(mgDt(j)-mgDt(x.d1))>=dias*864e5&&cg(x.dev,j)<cap);
+    return ok.sort((p,q)=>(x.pref.includes(wd(p))?x.pref.indexOf(wd(p)):9)-(x.pref.includes(wd(q))?x.pref.indexOf(wd(q)):9)||cg(x.dev,p)-cg(x.dev,q)||p.localeCompare(q))[0]||null};
+  pend.slice().sort((a,b)=>(b.ts.length-b.feitas)-(a.ts.length-a.feitas)||a.rt.localeCompare(b.rt)||String(a.c.cod).localeCompare(String(b.c.cod))).forEach(x=>{
+    x.d2=ret(x,7);if(x.d2)soma(x.dev,x.d2)});
   /* os já concluídos pelo CV entram na missão (visão total da rota), sem visita marcada */
   /* ordem do dia: o vizinho mais perto, começando pelo mais ao norte */
   const porDia={};cli.forEach(x=>{const k=x.dev+'|'+(x.d1||'cv');(porDia[k]=porDia[k]||[]).push(x)});
@@ -3008,7 +3011,7 @@ function mGuiada(){
         (P.fora.length?fmt(P.fora.length)+' cliente(s) da planilha sem tarefa no painel de vendas ficam de fora. ':'')+
         (P.tarefasSemBase?fmt(P.tarefasSemBase)+' tarefa(s) do painel são de clientes que não estão na planilha: contam no resultado da rota, mas não entram na rota do desenvolvedor. ':'')+
         (P.semCoord.length?'<b>'+fmt(P.semCoord.length)+' cliente(s) sem GPS.</b> ':'')+
-        'O desenvolvedor visita na véspera do dia de visita do vendedor; os pendentes têm 1ª visita de '+mgDM(MG_CFG.inicio)+' a '+mgDM(MG_CFG.fim1)+' e retorno pelo menos uma semana depois, no máximo '+MG_CFG.cap+' visitas por dia. Os já concluídos pelo CV entram na missão com a etiqueta "Concluída pelo CV", sem visita marcada.</div>'+
+        'O desenvolvedor visita na véspera do dia de visita do vendedor; os pendentes têm 1ª visita de '+mgDM(MG_CFG.inicio)+' a '+mgDM(MG_CFG.fim1)+' e retorno pelo menos uma semana depois quando couber, no máximo '+MG_CFG.cap+' visitas por dia (1ª visita + retorno). Os já concluídos pelo CV entram na missão com a etiqueta "Concluída pelo CV", sem visita marcada.</div>'+
         '<div class="grade2c">'+porDev+'</div>'+
         '<div style="margin-top:14px;display:flex;gap:10px;align-items:center"><button id="mgpub" class="bt verm"'+(MGD.publicando?' disabled':'')+'>'+(MGD.publicando?'Publicando…':'Publicar a Missão Guiada no app')+'</button>'+
         '<span style="font-size:12.5px;color:var(--ink2)">A situação "Concluída pelo CV" é tirada do realizado no momento em que você clicar.</span></div>';
