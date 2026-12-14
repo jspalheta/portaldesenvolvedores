@@ -681,7 +681,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.6.0';
+const VERSAO='3.6.1';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -1290,7 +1290,7 @@ async function gestorCarrega(){
     for(const c of G.cats){const j=await rpc('desenvolvedores_lista',{p_categoria:c.id});
       (j.desenvolvedores||[]).filter(d=>d.ativo!==false&&(d.vinculos||[]).some(v=>v.categoria===c.id&&!v.fim))
         .forEach(d=>devs.push(Object.assign({},d,{cat:c.id,catNome:c.nome,codigo:((d.vinculos||[]).find(v=>v.categoria===c.id)||{}).codigo||''})))}
-    G.devs=devs;
+    G.devs=devs;if(S.gestor){S.gestor.catsVis=G.cats.map(c=>c.id);save()}
   }catch(e){if(e.semSessao)return saiGestor(e.message);G.erro=e.message||'Não consegui ler a equipe.';G.devs=G.devs||[]}
   finally{G.lendo=false}
 }
@@ -1342,14 +1342,21 @@ async function gestorRpc(nome,a){
   const v=S.gestor&&S.gestor.ver;
   if(!v)throw new Error('Escolha um desenvolvedor');
   const cat={p_categoria:v.cat};
+  /* o desenvolvedor pode ter clientes em missão de outra categoria (ex.: Altobeli, de STILL, na missão de Aparecida, de Digital):
+     procura nas categorias que o gestor enxerga, começando pela dele */
+  const cats=[v.cat].concat(((S.gestor&&S.gestor.catsVis)||[]).filter(c=>c!==v.cat));
   if(nome==='sincronizar')return {eu:{login:v.login,nome:v.nome,categorias:S.cats},plano:null,visitas:[],mensagens:[]};
   if(nome==='minhas_visitas')return {visitas:[]};
   if(nome==='diagnostico')return {gestor:true};
-  if(nome==='minhas_frentes'){const j=await rpc('frentes',cat);return {ok:true,frentes:j.frentes||[]}}
+  if(nome==='minhas_frentes'){const fs=[],vis=new Set();
+    for(const c of cats){try{const j=await rpc('frentes',{p_categoria:c});(j.frentes||[]).forEach(f=>{if(!vis.has(f.id)){vis.add(f.id);fs.push(f)}})}catch(e){if(c===v.cat)throw e}}
+    return {ok:true,frentes:fs}}
   if(nome==='minhas_pesquisas'||nome==='minha_pesquisa'){
-    const lista=((await rpc('pesquisas',cat)).pesquisas||[]).filter(p=>p.status==='ativa'),out=[];
+    const lista=[],out=[],vis=new Set();
+    for(const c of cats){try{((await rpc('pesquisas',{p_categoria:c})).pesquisas||[]).filter(p=>p.status==='ativa'&&!vis.has(p.id))
+      .forEach(p=>{vis.add(p.id);lista.push(Object.assign({},p,{_cat:c}))})}catch(e){if(c===v.cat)throw e}}
     for(const p of lista){
-      const j=await rpc('pesquisa_dados',Object.assign({p_id:p.id,p_versao:null,p_desde:null},cat));
+      const j=await rpc('pesquisa_dados',{p_id:p.id,p_versao:null,p_desde:null,p_categoria:p._cat});
       if(!j||!j.pesquisa)continue;
       const cl=(j.clientes||[]).filter(c=>c.dev===v.login);if(!cl.length)continue;
       const resp=(j.respostas||[]).filter(r=>r.devLogin===v.login).map(r=>({cod:String(r.cod),nome:r.nome||'',rota:r.rota||'',pesquisa:p.id,
