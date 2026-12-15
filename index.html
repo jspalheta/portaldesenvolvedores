@@ -563,6 +563,9 @@ body.gestor #titulo::after{content:"GESTOR";display:inline-block;margin-left:8px
  border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;min-height:40px}
 .pqcli button svg{width:17px;height:17px}
 .pqcli button.wa{border-color:#25D366;color:#128C4B}
+.pqcli button.fid{border-color:#7C3AED;color:#6D28D9;background:#F5F3FF}
+.pqcli button.fid.ok{border-color:var(--ok);color:var(--ok);background:var(--ok-bg)}
+.fidq{margin-bottom:18px}
 .cta.wa{background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;gap:9px}
 .cta.wa svg{width:21px;height:21px}
 .fichac{margin:2px 0 10px}.fichac b{display:block;font-size:17px}.fichac span{color:var(--ink2);font-size:13px}
@@ -681,7 +684,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.6.3';
+const VERSAO='3.7.0';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -1278,7 +1281,7 @@ function entraDemo(){
    dele, e a localização do gestor não vai para o Ao vivo. Os dados vêm das mesmas funções do portal. */
 const PAPEIS_GESTOR=['admin','coordenador','responsavel'];
 const ehPapelGestor=q=>!!q&&(PAPEIS_GESTOR.includes(q.papel)||PAPEIS_GESTOR.includes(q.perfil));
-const GESTOR_APP=new Set(['sincronizar','minhas_frentes','minhas_pesquisas','minha_pesquisa','minhas_visitas',
+const GESTOR_APP=new Set(['minhas_fidelidades','gravar_fidelidade','sincronizar','minhas_frentes','minhas_pesquisas','minha_pesquisa','minhas_visitas',
   'gravar_visitas','gravar_pesquisas','posicoes_gravar','registrar_recibos','trocar_minha_senha','diagnostico']);
 const G={devs:null,cats:[],erro:'',lendo:false};
 const CAT_PADRAO={digital:{semProspeccao:true,nomePesquisa:'Cliente B2B'}};
@@ -1363,6 +1366,8 @@ async function gestorRpc(nome,a){
   if(nome==='sincronizar')return {eu:{login:v.login,nome:v.nome,categorias:S.cats},plano:null,visitas:[],mensagens:[]};
   if(nome==='minhas_visitas')return {visitas:[]};
   if(nome==='diagnostico')return {gestor:true};
+  if(nome==='gravar_fidelidade')return {ok:true,recusadas:[]};
+  if(nome==='minhas_fidelidades'){const j=await rpc('fidelidade_respostas',{p_categoria:v.cat});return {respostas:(j&&j.respostas)||[]}}
   if(nome==='minhas_frentes'){const fs=[],vis=new Set();
     for(const c of cats){try{const j=await rpc('frentes',{p_categoria:c});(j.frentes||[]).forEach(f=>{if(!vis.has(f.id)){vis.add(f.id);fs.push(f)}})}catch(e){if(c===v.cat)throw e}}
     return {ok:true,frentes:fs}}
@@ -1779,7 +1784,7 @@ function sessaoPerdida(){
   anota('envio','Entre de novo com a senha',
     'Sua sessão no servidor expirou. As visitas continuam guardadas no aparelho e '+
     'sobem assim que você entrar de novo.');
-  if(tela_!=='form'&&tela_!=='plano')pintaLogin('Sua sessão expirou. Entre de novo com a senha.');
+  if(tela_!=='form'&&tela_!=='plano'&&tela_!=='fidform')pintaLogin('Sua sessão expirou. Entre de novo com a senha.');
   else toast('Sessão expirada: ao terminar, entre de novo com a senha');
 }
 async function saiDoServidor(){
@@ -1821,6 +1826,7 @@ function pacote(ids){
 function enviar(silencioso){
   if(!SESSAO){if(!silencioso)toast('Entre com a sua senha para enviar');return}
   enviaPesquisas(true);   /* as respostas da pesquisa sobem junto, numa fila própria */
+  fidEnvia(true);         /* e a pesquisa de fidelidade, na dela */
   if(enviando){refazer=true;return}
   const ids=pendentes().slice(0,200);
   if(!ids.length){if(!silencioso)toast('Tudo já enviado');return}
@@ -2003,6 +2009,7 @@ function sincroniza(silencioso,restaurar){
      }
      S.sync.ultimaBusca=agora().hora; save();
      buscaPesquisa();   /* a pesquisa com clientes BAND vem numa chamada à parte */
+     fidBusca();        /* as pesquisas de fidelidade já respondidas (Digital) */
      buscaFrentes();    /* a ordem e o prazo das frentes, definidos no portal */
      if(!silencioso)
        toast(novidade.length?novidade.join(' e '):'Tudo em dia ('+(Date.now()-t0)+' ms)');
@@ -2027,14 +2034,14 @@ document.addEventListener('visibilitychange',()=>{
   /* o app ficou aberto de um dia para o outro: o primeiro acesso do dia pede o PIN.
      No meio de uma visita ou de uma pesquisa não interrompe; pede na próxima vez. */
   const pp=lePin();
-  if(pp&&!pinValeHoje(pp)&&['form','plano','pesqform'].indexOf(tela_)<0){DESBLOQ=false;return pintaPin()}
+  if(pp&&!pinValeHoje(pp)&&['form','plano','pesqform','fidform'].indexOf(tela_)<0){DESBLOQ=false;return pintaPin()}
   enviar(true);
   /* voltando ao app, busca na hora em vez de esperar o próximo ciclo */
   if(DESBLOQ)sincroniza(true);
 });
 /* a cada 45 segundos tenta de novo o que não subiu: visitas e também respostas de pesquisa (antes,
    resposta de pesquisa que falhasse no envio só subia junto com uma visita ou no próximo "salvar") */
-setInterval(()=>{if(!DESBLOQ)return;if(pendentes().length||pqPend().length)enviar(true);reenviaFotos(true);pqEnviaFotos();audEnvia()},45000);
+setInterval(()=>{if(!DESBLOQ)return;if(pendentes().length||pqPend().length)enviar(true);reenviaFotos(true);pqEnviaFotos();fidEnvia(true);audEnvia()},45000);
 /* procura mensagens novas de minuto em minuto com o app aberto */
 /* enquanto o app está aberto, procura novidade a cada 25 segundos */
 setInterval(()=>{if(DESBLOQ&&!document.hidden)sincroniza(true)},25000);
@@ -2177,12 +2184,12 @@ const TITULOS={inicio:'Meu dia',visitas:'Visitas',clientes:'Pontos do roteiro',r
   perto:'Clientes BAND por perto',feitas:'Visitas feitas',feita:'Visita feita',
   form:'Visita',ok:'Visita registrada',
   avisos:'Avisos',aviso:'Mensagem',
-  pesquisa:'Clientes da pesquisa',pesqform:'Responder pesquisa',pesqfeita:'Pesquisa respondida'};
+  pesquisa:'Clientes da pesquisa',pesqform:'Responder pesquisa',pesqfeita:'Pesquisa respondida',fidform:'Pesquisa de fidelidade'};
 /* a que frente de trabalho cada tela pertence: prospecção (quem ainda não é
    cliente BAND) ou pesquisa (clientes BAND). O nome da frente aparece acima do título. */
 const FRENTE_DA_TELA={visitas:'pros',plano:'pros',cancelar:'pros',form:'pros',ok:'pros',feitas:'pros',
   feita:'pros',clientes:'pros',perto:'pros',resultados:'pros',
-  pesquisa:'pesq',pesqform:'pesq',pesqfeita:'pesq'};
+  pesquisa:'pesq',pesqform:'pesq',pesqfeita:'pesq',fidform:'pesq'};
 /* O botão físico de voltar precisa navegar dentro do app, não sair dele.
    Cada tela empilha um estado no histórico do navegador. */
 let pilha=[];
@@ -2206,6 +2213,7 @@ window.addEventListener('popstate',()=>{
   /* na pesquisa, voltar leva à pergunta anterior; da primeira pergunta, à lista */
   if(tela_==='pesqform'){pqAnterior(true);empilha();return}
   if(tela_==='pesqfeita'){tela_='pesquisa';render();empilha();return}
+  if(tela_==='fidform'){fidSai(true);empilha();return}
   if(tela_==='feita'){tela_='feitas';render();empilha();return}
   /* dentro do roteiro (plano, cancelamento, visita registrada), voltar leva ao roteiro */
   if(['plano','cancelar','ok'].indexOf(tela_)>=0){tela_='visitas';render();empilha();return}
@@ -2242,7 +2250,7 @@ function render(){
 }
 function renderInterno(){
   if(!DESBLOQ){if(!$('login').classList.contains('on'))abreEntrada();return}
-  if(!SESSAO&&tela_!=='form'&&tela_!=='plano'&&tela_!=='pesqform'){
+  if(!SESSAO&&tela_!=='form'&&tela_!=='plano'&&tela_!=='pesqform'&&tela_!=='fidform'){
     pintaLogin('Sua sessão expirou. Entre de novo com a senha.');return}
   /* desenvolvedor sem Digital nem STILL: o app fica pausado para ele */
   if(semCatApp()){$('app').className='';$('titulo').textContent='Rota Dev';
@@ -2277,7 +2285,7 @@ function renderInterno(){
     tela_==='clientes'?vClientes(): tela_==='resultados'?vResultados():
     tela_==='feitas'?vFeitas(): tela_==='feita'?vFeitaDet():
     tela_==='perto'?vPerto():
-    tela_==='pesquisa'?vPesquisa(): tela_==='pesqform'?vPesqForm(): tela_==='pesqfeita'?vPesqFeita():
+    tela_==='pesquisa'?vPesquisa(): tela_==='pesqform'?vPesqForm(): tela_==='pesqfeita'?vPesqFeita(): tela_==='fidform'?vFidForm():
     tela_==='plano'?vPlanoVisita(): tela_==='cancelar'?vCancelar():
     tela_==='avisos'?vAvisos(): tela_==='aviso'?vAviso():
     tela_==='base'?vBase(): vLista();
@@ -2288,14 +2296,17 @@ function renderInterno(){
   if(tela_==='pesquisa')pqLiga();
   if(tela_==='plano')ligaCronometro(); else clearInterval(cronT);
   if(tela_==='form')ligaFoto();
-  const a=$('acao'),naPesq=tela_==='pesqform'&&!!PQ;
-  document.body.classList.toggle('comacao',tela_==='form'||naPesq);
+  const a=$('acao'),naPesq=tela_==='pesqform'&&!!PQ,naFid=tela_==='fidform'&&!!FID;
+  document.body.classList.toggle('comacao',tela_==='form'||naPesq||naFid);
   if(tela_==='form'){a.classList.add('on');
     a.innerHTML='<button class="v" onclick="tela(\'visitas\')">Voltar</button>'+
       '<button class="s" onclick="salvar()">Salvar visita</button>'}
   else if(naPesq){a.classList.add('on');
     a.innerHTML='<button class="v" onclick="pqAnterior()">Voltar</button>'+
       '<button class="s" onclick="'+(PQ.fim?'pqSalva()':'pqAvanca()')+'">'+(PQ.fim?'Salvar pesquisa':'Continuar')+'</button>'}
+  else if(naFid){a.classList.add('on');
+    a.innerHTML='<button class="v" onclick="fidSai()">Voltar</button>'+
+      (ehGestor()?'':'<button class="s" onclick="fidSalva()">Salvar pesquisa</button>')}
   else a.classList.remove('on');
   if(tela_==='visitas'&&!modoLista)setTimeout(pintaMapa,30);
   if(tela_==='visitas'&&modoLista)setTimeout(centraDia,30);
@@ -4900,10 +4911,11 @@ function pqSalva(){
 function pqBotoesCli(cod){
   const c=pqAcha(cod);if(!c)return '';
   const d=c.dados||{},temFicha=Array.isArray(d.grupos)&&d.grupos.length;
-  if(!temFicha&&!c.consultor)return '';
-  return '<div class="pqcli">'+
+  const fid=fidBotao(cod);
+  if(!temFicha&&!c.consultor&&!fid)return '';
+  return '<div class="pqcli">'+fid+
     (temFicha?'<button onclick="event.stopPropagation();pqFicha(\''+esc(String(cod))+'\')">'+svg('info',2)+'Informações do Cliente</button>':'')+
-    '<button class="wa" onclick="event.stopPropagation();pqConsultor(\''+esc(String(cod))+'\')">'+svg('whats',2)+'Falar com o Consultor</button></div>';
+    (c.consultor||temFicha?'<button class="wa" onclick="event.stopPropagation();pqConsultor(\''+esc(String(cod))+'\')">'+svg('whats',2)+'Falar com o Consultor</button>':'')+'</div>';
 }
 function pqFicha(cod){
   const c=pqAcha(cod);if(!c)return;
@@ -4965,6 +4977,172 @@ function pqRefaz(){
   const g=PQV&&pqReg(PQV);if(!g)return;
   if(!confirm('Abrir as respostas deste cliente para corrigir?'))return;
   pqComeca(PQV,g.r);
+}
+
+/* ---------------- pesquisa de fidelidade (só Digital) ----------------
+   15/12: opcional, por cliente. O botão "Realizar pesquisa" fica no cartão do cliente, no
+   registro de visita e no atendimento salvo. Vale uma pesquisa por cliente: enquanto não for
+   respondida, fica pendente, mesmo que a visita tenha sido registrada (fechado, sem o responsável...).
+   Respondida, o botão vira "Pesquisa feita" e abre as respostas para corrigir.
+   As respostas sobem numa fila própria (gravar_fidelidade) e aparecem no portal, em Pesquisa de fidelidade. */
+const FID_MOTIVOS=[['regras','Regras difíceis de entender'],['demora','Demora para receber'],['pouco','O benefício vale pouco'],
+  ['produtos','Só vale em produtos que ele não quer']];
+const FID_TEM={fid_tem:['sim','parou']};
+const FID_QUEST=[
+ {id:'fid_tem',c:'Programa de fidelidade',t:'Hoje participa de algum programa de fidelidade ou cashback de fornecedor?',tipo:'uma',
+  ops:[['sim','Sim, participa hoje','p'],['parou','Já participou e parou','w'],['nunca','Nunca participou','n']]},
+ {id:'fid_forn',c:'Fornecedor',t:'De qual fornecedor?',tipo:'varias',se:FID_TEM,
+  ops:[['ambev','Ambev (BEES)'],['heineken','Heineken'],['bebidas','Outro fornecedor de bebidas'],['atacado','Atacado ou distribuidor'],['outro','Outro']]},
+ {id:'fid_como',c:'Como ganha',t:'Como ele ganha o benefício?',tipo:'varias',se:FID_TEM,
+  ops:[['pontos','Acumula pontos'],['cashback','Cashback em dinheiro'],['desconto','Desconto em produtos'],['brinde','Brindes ou prêmios']]},
+ {id:'fid_usa',c:'Como usa',t:'Como ele usa o que ganha?',tipo:'uma',se:FID_TEM,
+  ops:[['produtos','Troca por produtos'],['abate','Abate no próximo pedido ou boleto'],['dinheiro','Recebe em dinheiro'],['nao_usa','Não usa ou deixa vencer','w']]},
+ {id:'fid_atende',c:'O programa atende',t:'O programa atende o cliente?',tipo:'uma',se:{fid_tem:['sim']},
+  ops:[['bem','Atende bem','p'],['parte','Atende em parte','w'],['nao','Não atende','n']]},
+ {id:'fid_porque',c:'Por que não atende bem',t:'Por que não atende bem?',tipo:'varias',se:{fid_atende:['parte','nao']},
+  ops:FID_MOTIVOS.concat([['outro','Outro']])},
+ {id:'fid_parou',c:'Por que parou',t:'Por que parou?',tipo:'varias',se:{fid_tem:['parou']},
+  ops:FID_MOTIVOS.concat([['acabou','O programa acabou'],['fornecedor','Parou de comprar desse fornecedor'],['outro','Outro']])},
+ {id:'fid_prefere',c:'O que faria mais sentido',t:'Se a BAND tivesse um programa, o que faria mais sentido para ele?',tipo:'uma',
+  ops:[['desconto','Desconto em produtos'],['cashback','Cashback para abater no boleto'],['gratis','Produto grátis'],['premios','Prêmios']]},
+ {id:'fid_produtos',c:'Produtos para o desconto',t:'Em quais produtos ele gostaria do desconto?',tipo:'texto',opc:true,
+  ph:'Opcional. Ex.: Coca-Cola 2L, Crystal, Del Valle'},
+ {id:'fid_compraria',c:'Compraria mais',t:'Compraria mais da BAND para ganhar o benefício?',tipo:'uma',
+  ops:[['sim','Sim','p'],['talvez','Talvez','w'],['nao','Não','n']]},
+ {id:'fid_canal',c:'Onde acompanhar',t:'Por onde gostaria de acompanhar o que ganhou?',tipo:'uma',
+  ops:[['app','Pelo app BandToGo'],['whats','Pelo WhatsApp'],['consultor','Com o consultor']]},
+ {id:'fid_obs',c:'Observação',t:'Observação do desenvolvedor',tipo:'texto',opc:true,ph:'Opcional. O que o cliente disse, com as palavras dele.'}
+];
+const FS=()=>{if(!S.fid||typeof S.fid!=='object')S.fid={rs:{},and:null};if(!S.fid.rs)S.fid.rs={};return S.fid};
+const fidCatNome=()=>String(((S.cats||[]).find(x=>x.id===S.cat)||{}).nome||'').trim().toLowerCase();
+const fidLiga=()=>fidCatNome()==='digital';
+const fidReg=cod=>FS().rs[String(cod)];
+let FID=null,FID_VOLTA='pesquisa',fidEnviando=false,fidSemServidor=false;
+function fidVisivel(q,r){
+  if(!q.se)return true;
+  return Object.keys(q.se).every(k=>{const v=r[k],l=q.se[k];return Array.isArray(v)?v.some(x=>l.indexOf(x)>=0):l.indexOf(v)>=0});
+}
+const fidPergs=r=>FID_QUEST.filter(q=>fidVisivel(q,r));
+function fidPoda(r){
+  for(let n=0;n<4;n++){let mudou=false;
+    FID_QUEST.forEach(q=>{if(r[q.id]!==undefined&&!fidVisivel(q,r)){delete r[q.id];mudou=true}});if(!mudou)break}
+  FID_QUEST.forEach(q=>{const tem=r[q.id]==='outro'||pqTemItem(r[q.id],'outro');if(!tem)delete r[q.id+'_outro']});
+}
+function fidBotao(cod){
+  if(!fidLiga())return '';
+  const g=fidReg(cod),k=esc(String(cod));
+  return '<button class="fid'+(g?' ok':'')+'" onclick="event.stopPropagation();fidAbre(\''+k+'\')">'+svg(g?'conferido':'pesquisa',2)+
+    (g?'Pesquisa feita':'Realizar pesquisa')+'</button>';
+}
+function fidAbre(cod){
+  cod=String(cod);
+  const g=fidReg(cod);
+  if(ehGestor()){
+    if(!g)return toast('Pesquisa de fidelidade ainda não respondida neste cliente.');
+    return abreFolha('Pesquisa de fidelidade',fidResumoHtml(g),'Fechar');
+  }
+  const a=FS().and;
+  FID=(a&&a.cod===cod)?a:{cod,r:g?JSON.parse(JSON.stringify(g.r||{})):{},inicio:Date.now(),gps:null,pesquisa:(PESQ&&PESQ.id)||''};
+  FS().and=FID;save();
+  if(navigator.geolocation&&!FID.gps){const dono=FID;
+    navigator.geolocation.getCurrentPosition(p=>{dono.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};if(FS().and===dono)save()},
+      ()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})}
+  if(tela_!=='fidform')FID_VOLTA=tela_||'pesquisa';
+  tela('fidform');
+}
+function vFidForm(){
+  if(!FID)return '<div class="vazio">Nenhuma pesquisa aberta.</div><button class="cta o" onclick="fidSai()">Voltar</button>';
+  const c=pqAcha(FID.cod)||{nome:'Cliente',cod:FID.cod},r=FID.r,g=fidReg(FID.cod);
+  let h='<div class="pqcab"><b>'+esc(c.nome)+'</b><span>Código '+esc(String(c.cod))+(c.rota?' · rota '+esc(c.rota):'')+'</span></div>'+
+    '<div class="info" style="margin-top:0">Pesquisa de fidelidade e cashback. É opcional e não muda o registro da visita.'+
+      (g?' Já respondida em '+esc(g.data)+': corrija o que precisar e salve de novo.':'')+'</div>';
+  fidPergs(r).forEach((q,i)=>{
+    const v=r[q.id],id=q.id;
+    h+='<div class="fidq" id="fq_'+id+'"><h3 class="t pqq" style="font-size:17px">'+(i+1)+'. '+esc(q.t)+'</h3>';
+    const qual=o=>o[0]==='outro'?'<textarea class="pqou" maxlength="200" rows="2" placeholder="Escreva qual" oninput="fidTxt(\''+id+'_outro\',this.value)">'+esc(r[id+'_outro']||'')+'</textarea>':'';
+    if(q.tipo==='uma')
+      h+=q.ops.map(o=>'<button class="opt'+(v===o[0]?' on '+(o[2]||''):'')+'" onclick="fidResp(\''+id+'\',\''+o[0]+'\')"><span class="d"></span>'+esc(o[1])+'</button>'+(v===o[0]?qual(o):'')).join('');
+    else if(q.tipo==='varias'){const s=v||[];
+      h+='<p class="sub">Pode marcar mais de uma.</p>'+q.ops.map(o=>{const on=s.indexOf(o[0])>=0;
+        return '<button class="opt multi'+(on?' on':'')+'" onclick="fidTog(\''+id+'\',\''+o[0]+'\')"><span class="cx">'+(on?'✓':'')+'</span>'+esc(o[1])+'</button>'+(on?qual(o):'')}).join('')}
+    else h+='<textarea maxlength="400" rows="3" placeholder="'+esc(q.ph||'')+'" oninput="fidTxt(\''+id+'\',this.value)">'+esc(v||'')+'</textarea>';
+    h+='</div>';
+  });
+  return h+'<div style="height:90px"></div>';
+}
+/* redesenha sem perder o ponto da tela */
+function fidPinta(){const a=$('app'),y=a?a.scrollTop:0;render();if(a)a.scrollTop=y}
+function fidResp(id,v){if(!FID)return;FID.r[id]=v;fidPoda(FID.r);FS().and=FID;save();fidPinta()}
+function fidTog(id,v){if(!FID)return;const l=Array.isArray(FID.r[id])?FID.r[id].slice():[];const i=l.indexOf(v);
+  if(i>=0)l.splice(i,1);else l.push(v);if(l.length)FID.r[id]=l;else delete FID.r[id];fidPoda(FID.r);FS().and=FID;save();fidPinta()}
+function fidTxt(id,v){if(!FID)return;v=String(v||'').trim();if(v)FID.r[id]=v;else delete FID.r[id];FS().and=FID;save()}
+/* Voltar: o que foi marcado fica guardado no aparelho até salvar ou começar a de outro cliente */
+function fidSai(peloVoltar){
+  if(FID&&Object.keys(FID.r).length&&!fidReg(FID.cod))toast('Pesquisa guardada. Continue quando quiser.');
+  else if(FID&&!Object.keys(FID.r).length){FS().and=null;save()}
+  FID=null;const v=FID_VOLTA||'pesquisa';
+  if(v==='pesqform'&&!PQ){tela_='pesquisa'}else tela_=v;
+  if(peloVoltar)render();else tela(tela_);
+}
+function fidSalva(){
+  if(!FID)return;
+  if(ehGestor())return toast('Visão do gestor: só para ver.');
+  const r=FID.r;fidPoda(r);
+  for(const q of fidPergs(r)){
+    const falta=!q.opc&&!pqTem(r[q.id]),outro=(r[q.id]==='outro'||pqTemItem(r[q.id],'outro'))&&!pqTem(r[q.id+'_outro']);
+    if(falta||outro){const el=$('fq_'+q.id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+      return toast(outro?'Escreva qual é o outro':q.tipo==='varias'?'Marque pelo menos uma opção: '+q.c:'Falta responder: '+q.c)}
+  }
+  const cod=FID.cod,c=pqAcha(cod)||{},t=agora(),ant=fidReg(cod);
+  const g={cod,categoria:S.cat||'',nome:c.nome||(ant&&ant.nome)||'',rota:c.rota||(ant&&ant.rota)||'',consultor:c.consultor||(ant&&ant.consultor)||'',
+    pesquisa:FID.pesquisa||(ant&&ant.pesquisa)||'',r:JSON.parse(JSON.stringify(r)),data:t.data,hora:t.hora,quando:t.iso,
+    duracao_seg:Math.max(0,Math.round((Date.now()-(FID.inicio||Date.now()))/1000)),enviado:false};
+  if(FID.gps){g.gps_lat=FID.gps.lat;g.gps_lon=FID.gps.lon;g.gps_acc=FID.gps.acc}
+  FS().rs[cod]=g;FS().and=null;save();
+  audPasso('pesquisa de fidelidade salva');
+  toast('Pesquisa de fidelidade salva');
+  fidEnvia(true);
+  fidSai();
+}
+const fidTexto=(q,v,r)=>{
+  const rot=x=>{if(x==='outro'&&r&&pqTem(r[q.id+'_outro']))return 'Outro: '+r[q.id+'_outro'];const o=(q.ops||[]).find(o=>o[0]===x);return o?o[1]:String(x)};
+  return q.tipo==='varias'?(v||[]).map(rot).join(', '):q.tipo==='texto'?String(v):rot(v);
+};
+function fidResumoHtml(g){
+  const r=g.r||{};
+  return '<div class="fichac"><b>'+esc(g.nome||'Cliente')+'</b><span>Código '+esc(String(g.cod))+' · respondida em '+esc(g.data||'')+(g.hora?' às '+esc(g.hora):'')+'</span></div>'+
+    '<div class="fichag">'+fidPergs(r).filter(q=>pqTem(r[q.id])).map(q=>'<div class="fichal"><span>'+esc(q.c)+'</span><b>'+esc(fidTexto(q,r[q.id],r))+'</b></div>').join('')+'</div>';
+}
+const fidPend=()=>Object.keys(FS().rs).filter(k=>{const g=FS().rs[k];return g&&!g.enviado&&!g.recusada});
+function fidEnvia(silencioso){
+  if(!SESSAO||fidEnviando||!navigator.onLine||ehGestor()||fidSemServidor)return;   /* banco sem a função: tenta de novo quando o app abrir */
+  const ids=fidPend().slice(0,100);if(!ids.length)return;
+  fidEnviando=true;
+  const marca=ids.map(k=>FS().rs[k].quando);
+  rpc('gravar_fidelidade',{p_respostas:ids.map(k=>{const o=Object.assign({},FS().rs[k]);delete o.enviado;delete o.recusada;return o})})
+   .then(j=>{
+     const rec={};((j&&j.recusadas)||[]).forEach(x=>{rec[String(x.cod)]=x.motivo||'recusada'});
+     ids.forEach((k,i)=>{const g=FS().rs[k];if(!g||g.quando!==marca[i])return;if(rec[k])g.recusada=rec[k];else g.enviado=true});
+     save();
+     if(Object.keys(rec).length)audita('erro','envio','Pesquisa de fidelidade não aceita: '+Object.values(rec).slice(0,3).join('; '));
+     if(!silencioso)toast(ids.length+' pesquisa(s) de fidelidade enviada(s)');
+     atualizaTela();
+     if(fidPend().length)setTimeout(()=>fidEnvia(true),200);
+   })
+   .catch(e=>{if(e&&e.semSessao)return sessaoPerdida();
+     if(/gravar_fidelidade|PGRST202|404/i.test(String(e&&e.message||'')))fidSemServidor=true;
+     if(!silencioso)toast('Não consegui enviar a pesquisa de fidelidade: '+(e.message||'sem conexão'))})
+   .finally(()=>{fidEnviando=false});
+}
+/* depois de trocar de celular, o que já foi respondido volta do servidor (o que está no aparelho vale mais) */
+function fidBusca(){
+  if(!SESSAO||!navigator.onLine||!fidLiga()||fidSemServidor)return;
+  rpc('minhas_fidelidades',{p_categoria:S.cat||null},false,true)
+   .then(j=>{let n=0;
+     ((j&&j.respostas)||[]).forEach(x=>{const k=String(x&&x.cod||'');if(!k||!x.r)return;const loc=FS().rs[k];
+       if(!loc||loc.enviado||ehGestor()){FS().rs[k]=Object.assign({},x,{enviado:true});n++}});
+     if(n){save();atualizaTela()}})
+   .catch(e=>{if(/minhas_fidelidades|PGRST202|404/i.test(String(e&&e.message||'')))fidSemServidor=true});
 }
 
 /* ---------------- gaveta ---------------- */

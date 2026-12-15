@@ -679,7 +679,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.8.2';
+const VERSAO='2.9.0';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -849,6 +849,7 @@ async function atualizaTudo(silencioso){
     /* a pesquisa trata os próprios erros: sem o r05 no banco, o resto do painel segue normal */
     /* as frentes também: sem o r07 no banco, a tela delas avisa e o resto segue normal */
     DSP.quando=0;
+    if(MOD==='fidelidade'){FDL.estado=null;FDL.lendo=null}
     await Promise.all([carregaDevs(),carregaRoteiros(),carregaVisitas(),carregaMsgs(),carregaPesquisa(),carregaFrentes(),carregaFormularios()]);
     pintaLado();pintaMain();if(!silencioso)toast('Atualizado');
   }catch(e){if(e.semSessao)return sessaoCaiu();toast('Não consegui atualizar: '+e.message)}
@@ -960,13 +961,14 @@ const IC={
  sino:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
  frentes:'<path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/>',
  formularios:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ fidelidade:'<path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/>',
  sair:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>'
 };
 const svg=(k,w=18)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(IC[k]||'')+'</svg>';
 /* o terceiro valor: 1 = chega numa próxima fase (aparece com "em breve"); 'admin' = só o administrador geral vê */
 const MODULOS=[
   ['Operação',[['aovivo','Ao vivo',0],['desemp','Desempenho',0],['msgs','Mensagens',0]]],
-  ['Gestão da categoria',[['pilares','Pilares e metas',1],['frentes','Missões',0],['mguiada','Missão Guiada',0],['formularios','Formulários',0],['pesquisa','Pesquisa',0],['devs','Equipe',0]]],
+  ['Gestão da categoria',[['pilares','Pilares e metas',1],['frentes','Missões',0],['mguiada','Missão Guiada',0],['formularios','Formulários',0],['pesquisa','Pesquisa',0],['fidelidade','Pesquisa de fidelidade',0],['devs','Equipe',0]]],
   ['Administração',[['estrutura','Estrutura organizacional','admin']]]
 ];
 /* 09/12: saíram do menu Visitas, o Planejamento (Bases de atendimento, Planejar atendimento, Planejar campo, Mapa),
@@ -974,7 +976,7 @@ const MODULOS=[
    pelo endereço (#bases, #atend...), para voltar ao menu quando precisar. */
 /* sem Prospecção (r10: todas as categorias), o Planejar campo e o Mapa de oportunidade saem do menu */
 const semProsAqui=()=>CAT==='todas'?(CATS.length>0&&CATS.every(c=>(c.config||{}).semProspeccao)):!!catCfg().semProspeccao;
-const podeVer=k=>{if((k==='planejar'||k==='mapa')&&semProsAqui())return false;let ok=true;MODULOS.forEach(([,it])=>it.forEach(([m,,t])=>{if(m===k&&t==='admin'&&!ehAdmin())ok=false}));return ok};
+const podeVer=k=>{if((k==='planejar'||k==='mapa')&&semProsAqui())return false;if(k==='fidelidade'&&!fidEhDigital())return false;let ok=true;MODULOS.forEach(([,it])=>it.forEach(([m,,t])=>{if(m===k&&t==='admin'&&!ehAdmin())ok=false}));return ok};
 const BREVE={
   aovivo:['Ao vivo','A trilha do dia: uma faixa por desenvolvedor, das 8h às 18h, com cada visita no horário em que aconteceu e os intervalos parados à vista. Ao lado, o mapa dos check-ins pulsando.'],
   mapa:['Mapa de oportunidade','O mapa de hoje, Receita × base BAND, com camadas, cobertura e territórios das rotas, agora lendo a base da pasta privada.'],
@@ -1036,7 +1038,7 @@ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='r
 function pintaMain(){
   if(mostraMapa()){$('main').innerHTML='';return}
   if(CAT==='todas'&&SO_CATEGORIA[MOD]){$('main').innerHTML=mSoCategoria();liga.socat();return}
-  const f={visitas:mVisitas,msgs:mMsgs,devs:mDevs,base:mBase,dash:mDash,aovivo:mAoVivo,desemp:mDesemp,mguiada:mGuiada,funil:mFunil,conc:mConc,pesquisa:mPesquisa,frentes:mFrentes,formularios:mFormularios,estrutura:mEstrutura,bases:mBases,atend:mPlanejar}[MOD];
+  const f={visitas:mVisitas,msgs:mMsgs,devs:mDevs,base:mBase,dash:mDash,aovivo:mAoVivo,desemp:mDesemp,mguiada:mGuiada,fidelidade:mFidelidade,funil:mFunil,conc:mConc,pesquisa:mPesquisa,frentes:mFrentes,formularios:mFormularios,estrutura:mEstrutura,bases:mBases,atend:mPlanejar}[MOD];
   if(f){$('main').innerHTML=f();try{liga[MOD]&&liga[MOD]()}catch(e){console.error(e)}return}
   const b=BREVE[MOD]||BREVE.aovivo;
   $('main').innerHTML=cab(b[0],'Em construção')+'<div class="corpo"><div class="cartao"><div class="cc" style="padding:28px">'+
@@ -1414,7 +1416,7 @@ liga.atend=()=>{
 const K_CAT='rtm_painel_categoria';
 const CAT_FUNCS=new Set(['desenvolvedores_lista','desenvolvedor_criar','visitas_todas','roteiros','roteiro_completo',
   'mensagens_painel','mensagem_gravar','pesquisas','pesquisa_dados','pesquisa_publicar','pesquisa_respostas_do_dia',
-  'frentes','frentes_salvar','formularios','formulario_salvar','bases','base_salvar','base_linhas','aovivo_posicoes','aovivo_plano','gestores','gestor_salvar','alertas','alerta_tratar','monitor_salvar']);
+  'frentes','frentes_salvar','formularios','formulario_salvar','bases','base_salvar','base_linhas','aovivo_posicoes','aovivo_plano','fidelidade_respostas','gestores','gestor_salvar','alertas','alerta_tratar','monitor_salvar']);
 let CATS=[],CAT=null;
 const ESTR={cats:[],pessoas:[],vinculos:[],erro:''};
 /* o banco responde papel "coordenador" (o portal antigo continua entrando) e o perfil: admin ou responsavel */
@@ -2890,6 +2892,100 @@ function mgCarrega(){
   })().catch(e=>{if(e&&e.semSessao)sessaoCaiu()});
   return MGD.lendo;
 }
+/* ============================================================================
+   PESQUISA DE FIDELIDADE (15/12, só Digital)
+   Opcional, uma por cliente, feita pelo desenvolvedor dentro do atendimento (botão "Realizar pesquisa").
+   Fica pendente no app até ser respondida, mesmo que a visita já tenha sido registrada.
+   As perguntas são as mesmas do app (index.html, FID_QUEST): mudar lá, mudar aqui.
+   ============================================================================ */
+const FID_MOT=[['regras','Regras difíceis de entender'],['demora','Demora para receber'],['pouco','O benefício vale pouco'],['produtos','Só vale em produtos que ele não quer']];
+const FID_Q=[
+ {id:'fid_tem',c:'Participa de programa de fidelidade',tipo:'uma',ops:[['sim','Sim, participa hoje'],['parou','Já participou e parou'],['nunca','Nunca participou']]},
+ {id:'fid_forn',c:'Fornecedor do programa',tipo:'varias',ops:[['ambev','Ambev (BEES)'],['heineken','Heineken'],['bebidas','Outro fornecedor de bebidas'],['atacado','Atacado ou distribuidor'],['outro','Outro']]},
+ {id:'fid_como',c:'Como ganha o benefício',tipo:'varias',ops:[['pontos','Acumula pontos'],['cashback','Cashback em dinheiro'],['desconto','Desconto em produtos'],['brinde','Brindes ou prêmios']]},
+ {id:'fid_usa',c:'Como usa o que ganha',tipo:'uma',ops:[['produtos','Troca por produtos'],['abate','Abate no próximo pedido ou boleto'],['dinheiro','Recebe em dinheiro'],['nao_usa','Não usa ou deixa vencer']]},
+ {id:'fid_atende',c:'O programa atende',tipo:'uma',ops:[['bem','Atende bem'],['parte','Atende em parte'],['nao','Não atende']]},
+ {id:'fid_porque',c:'Por que não atende bem',tipo:'varias',ops:FID_MOT.concat([['outro','Outro']])},
+ {id:'fid_parou',c:'Por que parou',tipo:'varias',ops:FID_MOT.concat([['acabou','O programa acabou'],['fornecedor','Parou de comprar desse fornecedor'],['outro','Outro']])},
+ {id:'fid_prefere',c:'O que faria mais sentido (BAND)',tipo:'uma',ops:[['desconto','Desconto em produtos'],['cashback','Cashback para abater no boleto'],['gratis','Produto grátis'],['premios','Prêmios']]},
+ {id:'fid_produtos',c:'Produtos para o desconto',tipo:'texto'},
+ {id:'fid_compraria',c:'Compraria mais da BAND pelo benefício',tipo:'uma',ops:[['sim','Sim'],['talvez','Talvez'],['nao','Não']]},
+ {id:'fid_canal',c:'Onde quer acompanhar',tipo:'uma',ops:[['app','Pelo app BandToGo'],['whats','Pelo WhatsApp'],['consultor','Com o consultor']]},
+ {id:'fid_obs',c:'Observação do desenvolvedor',tipo:'texto'}
+];
+const FDL={estado:null,erro:'',lista:[],lendo:null,dev:'',q:''};
+const fidEhDigital=()=>CAT==='todas'||/^digital$/i.test(String(nomeCat()).trim());
+function fidCarrega(){
+  if(FDL.lendo)return FDL.lendo;
+  FDL.lendo=(async()=>{
+    try{const j=await rpc('fidelidade_respostas');FDL.lista=(j&&j.respostas)||[];FDL.estado='ok';FDL.erro=''}
+    catch(e){if(e.semSessao)throw e;FDL.estado=/fidelidade_respostas|PGRST202|schema cache|404/i.test(e.message||'')?'sembanco':'erro';FDL.erro=e.message}
+    finally{FDL.lendo=null}
+    if(MOD==='fidelidade'&&!['INPUT','SELECT'].includes(document.activeElement.tagName))pintaMain();
+  })().catch(e=>{if(e&&e.semSessao)sessaoCaiu()});
+  return FDL.lendo;
+}
+function fidTxt(q,r){
+  const v=r[q.id];if(v==null||v===''||(Array.isArray(v)&&!v.length))return '';
+  const rot=x=>{if(x==='outro'&&r[q.id+'_outro'])return 'Outro: '+r[q.id+'_outro'];const o=(q.ops||[]).find(o=>o[0]===x);return o?o[1]:String(x)};
+  return Array.isArray(v)?v.map(rot).join(', '):q.tipo==='texto'?String(v):rot(v);
+}
+const fidDevNome=x=>{const d=D.devs.find(d=>d.login===x.devLogin);return d?d.nome:(x.devNome||x.devLogin||'—')};
+function fidFiltra(){const q=FDL.q.trim().toLowerCase();
+  return FDL.lista.filter(x=>(!FDL.dev||x.devLogin===FDL.dev)&&(!q||((x.nome||'')+' '+x.cod+' '+(x.rota||'')+' '+(x.consultor||'')).toLowerCase().includes(q)))}
+function mFidelidade(){
+  const t='Pesquisa de fidelidade';
+  if(!fidEhDigital())return cab(t,nomeCat())+'<div class="corpo"><div class="vazio">A pesquisa de fidelidade é só de Digital. Escolha Digital no topo.</div></div>';
+  if(!FDL.estado){fidCarrega();return cab(t,'Carregando…')+'<div class="corpo"><div class="carregando">Buscando as respostas</div></div>'}
+  if(FDL.estado==='sembanco')return cab(t,'Falta preparar o banco')+'<div class="corpo"><div class="aviso">O banco ainda não tem a pesquisa de fidelidade. '+
+    'Rode no SQL Editor do Supabase o arquivo <b>pesquisa-fidelidade.sql</b> e clique em Atualizar.</div></div>';
+  if(FDL.estado==='erro')return cab(t,'Erro')+'<div class="corpo"><div class="aviso">Não consegui ler as respostas: '+esc(FDL.erro)+'</div></div>';
+  const l=fidFiltra(),n=l.length,R=x=>x.r||{};
+  const conta=id=>{const c={};l.forEach(x=>{const v=R(x)[id];(Array.isArray(v)?v:v!=null&&v!==''?[v]:[]).forEach(k=>c[k]=(c[k]||0)+1)});return c};
+  const tem=conta('fid_tem'),atende=conta('fid_atende'),comp=conta('fid_compraria'),pref=conta('fid_prefere');
+  const top=Object.keys(pref).sort((a,b)=>pref[b]-pref[a])[0],qPref=FID_Q.find(q=>q.id==='fid_prefere');
+  const pc=(a,b)=>b?Math.round(a*100/b)+'%':'—',comPrograma=(tem.sim||0);
+  const devs=[...new Set(FDL.lista.map(x=>x.devLogin).filter(Boolean))];
+  const barras=q=>{const c=conta(q.id),base=l.filter(x=>{const v=R(x)[q.id];return v!=null&&v!==''&&!(Array.isArray(v)&&!v.length)}).length;
+    if(!base)return '';
+    return '<div class="cartao"><div class="tt"><h2>'+esc(q.c)+'</h2><span>'+fmt(base)+' resposta'+(base>1?'s':'')+(q.tipo==='varias'?' · pode marcar mais de uma':'')+'</span></div><div class="cc">'+
+      q.ops.filter(o=>c[o[0]]).sort((a,b)=>c[b[0]]-c[a[0]]).map(o=>'<div style="display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13.5px">'+
+        '<span style="flex:0 0 46%">'+esc(o[1])+'</span><span style="flex:1;height:10px;background:#F1F1F4;border-radius:6px;overflow:hidden">'+
+        '<i style="display:block;height:100%;width:'+Math.round(c[o[0]]*100/base)+'%;background:var(--azul)"></i></span>'+
+        '<b style="flex:0 0 74px;text-align:right;font-variant-numeric:tabular-nums">'+fmt(c[o[0]])+' · '+pc(c[o[0]],base)+'</b></div>').join('')+'</div></div>'};
+  const linhas=l.slice().sort((a,b)=>String(b.quando||'').localeCompare(String(a.quando||'')));
+  return cab(t,'Digital · '+fmt(n)+' cliente'+(n===1?'':'s')+' respondido'+(n===1?'':'s')+(FDL.dev||FDL.q?' no filtro':''),
+      '<button class="bt escuro" id="fdxls"'+(n?'':' disabled')+'>Baixar Excel</button>')+
+    '<div class="corpo">'+
+    '<div class="filtros"><label>Desenvolvedor<select id="fddev"><option value="">Todos</option>'+devs.map(d=>'<option value="'+esc(d)+'"'+(FDL.dev===d?' selected':'')+'>'+esc(fidDevNome({devLogin:d}))+'</option>').join('')+'</select></label>'+
+      '<label>Buscar<input type="search" id="fdq" placeholder="Cliente, código, rota ou consultor" value="'+esc(FDL.q)+'"></label></div>'+
+    (!n?'<div class="vazio">'+(FDL.lista.length?'Nenhuma resposta com esse filtro.':'Ainda nenhuma pesquisa de fidelidade respondida. Ela aparece aqui assim que o desenvolvedor salvar a primeira no app.')+'</div></div>':
+    '<div class="kpis">'+
+      '<div class="kpi a"><b>'+fmt(n)+'</b><span>clientes responderam</span></div>'+
+      '<div class="kpi"><b>'+pc(comPrograma,n)+'</b><span>participam hoje de um programa ('+fmt(comPrograma)+')</span></div>'+
+      '<div class="kpi v"><b>'+pc((atende.parte||0)+(atende.nao||0),comPrograma)+'</b><span>dos que participam: atende em parte ou não atende</span></div>'+
+      '<div class="kpi g"><b>'+pc(comp.sim||0,n)+'</b><span>comprariam mais da BAND pelo benefício</span></div>'+
+      '<div class="kpi"><b style="font-size:19px">'+esc(top?(qPref.ops.find(o=>o[0]===top)||[0,top])[1]:'—')+'</b><span>o que mais faz sentido para eles</span></div>'+
+    '</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-top:14px">'+FID_Q.filter(q=>q.ops).map(barras).join('')+'</div>'+
+    '<div class="cartao" style="margin-top:14px"><div class="tt"><h2>Respostas</h2><span>'+(linhas.length>300?'as 300 mais recentes; o Excel traz todas':'da mais recente para a mais antiga')+'</span></div>'+
+    '<div style="overflow:auto"><table class="tab"><thead><tr><th>Data</th><th>Desenvolvedor</th><th>Cliente</th><th>Participa</th><th>Fornecedor</th><th>Atende</th><th>Faria sentido</th><th>Compraria mais</th><th>Observação</th></tr></thead><tbody>'+
+    linhas.slice(0,300).map(x=>{const r=R(x),q=id=>esc(fidTxt(FID_Q.find(q=>q.id===id),r))||'—';
+      return '<tr><td>'+esc(x.data||'')+'</td><td>'+esc(fidDevNome(x))+'</td><td><b>'+esc(x.cod)+'</b> '+esc(x.nome||'')+'</td><td>'+q('fid_tem')+'</td><td>'+q('fid_forn')+'</td><td>'+q('fid_atende')+'</td><td>'+q('fid_prefere')+'</td><td>'+q('fid_compraria')+'</td><td>'+q('fid_obs')+'</td></tr>'}).join('')+
+    '</tbody></table></div></div></div>');
+}
+liga.fidelidade=()=>{
+  const d=$('fddev');if(d)d.onchange=()=>{FDL.dev=d.value;pintaMain()};
+  const q=$('fdq');if(q){let t;q.oninput=()=>{FDL.q=q.value;clearTimeout(t);t=setTimeout(()=>{const p=q.selectionStart;pintaMain();const n=$('fdq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}},300)}}
+  const x=$('fdxls');if(x)x.onclick=async()=>{
+    try{await carregaXlsx()}catch(e){return toast(e.message)}
+    const cols=['Data','Hora','Desenvolvedor','Código do cliente','Cliente','Rota','Consultor de vendas'].concat(FID_Q.map(q=>q.c));
+    const rows=fidFiltra().map(x=>{const r=x.r||{};return [x.data||'',x.hora||'',fidDevNome(x),x.cod,x.nome||'',x.rota||'',x.consultor||''].concat(FID_Q.map(q=>fidTxt(q,r)))});
+    const ws=XLSX.utils.aoa_to_sheet([cols].concat(rows));ws['!cols']=cols.map(c=>({wch:Math.max(14,Math.min(40,c.length+2))}));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Respostas');
+    XLSX.writeFile(wb,'Pesquisa de fidelidade '+hojeBR().replace(/\//g,'-')+'.xlsx');toast('Excel baixado');
+  };
+};
 /* ---------- o plano de visitas ---------- */
 const MG_DS={seg:1,ter:2,qua:3,qui:4,sex:5};
 const mgIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
