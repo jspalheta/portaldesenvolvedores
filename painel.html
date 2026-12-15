@@ -679,7 +679,7 @@ body.teste .cab{top:0}
    o que protege os dados é o login do coordenador e as regras do banco.
    Tudo o que este painel guarda no navegador usa chaves com o prefixo rtm_painel_.
    ============================================================================ */
-const VERSAO='2.8.0';
+const VERSAO='2.8.1';
 const SUPA={url:'https://edtxstnypliiyjbwboes.supabase.co',chave:'sb_publishable_heezkuU6K_IicmzUATmyKw_WtT-g8TG'};
 const K_SESSAO='rtm_painel_sessao',K_EMAIL='rtm_painel_email';
 /* Portal de teste: o mesmo painel aberto com "?teste" no endereço. Lê e grava na pasta "rtm_teste"
@@ -2824,7 +2824,7 @@ liga.desemp=()=>{
    - O desenvolvedor visita o cliente na véspera do dia de visita do vendedor, para o pedido entrar na visita seguinte. */
 const MG_CFG={nome:'Desafio Q4 - Missão Guiada DEZ',url:'https://jspalheta.github.io/missaoguiada/',meta:18,
   inicio:'2026-12-15',fim1:'2026-12-23',prazo:'2026-12-31',feriados:['2026-12-25','2027-01-01'],cap:20,
-  grupos:[{quem:/rafael/i,login:'dig1',rotas:['312','313','316','317','324']},{quem:/yucann/i,login:'dig2',rotas:['113','114','117','225','226']}],
+  grupos:[{quem:/rafael/i,login:'dig1',rotas:['225','226','312','313','316']},{quem:/yucann/i,login:'dig2',rotas:['317','324','113','114','117']}],
   form:'Digital - Missão Guiada'};
 const MG_MIS=['Traga de Volta','Aumente a Família','Mesa de Fim de Ano','Digital · pedido no BandToGo'];
 const MG_MCOR=['#B45309','#1E6FD9','#7C3AED','#0F766E'];
@@ -3020,7 +3020,7 @@ function mGuiada(){
   }
   return cab(t,sub+(pub?' · publicada: '+esc(MGD.missao.nome):' · ainda não publicada'),'<button class="bt" id="mgatu">Atualizar realizado</button>')+
     '<div class="corpo">'+cards+tab+prep+
-    '<div class="info">Rafael: rotas '+MG_CFG.grupos[0].rotas.join(', ')+' (Goiânia centro) · Yucannã: rotas '+MG_CFG.grupos[1].rotas.join(', ')+' (Trindade e Goiânia norte). '+
+    '<div class="info">Rafael: rotas '+MG_CFG.grupos[0].rotas.join(', ')+' · Yucannã: rotas '+MG_CFG.grupos[1].rotas.join(', ')+'. '+
     'Tarefa concluída = o item entrou no pedido (realizado até ontem ou online), como no painel de vendas. A meta do desenvolvedor é as 5 rotas dele baterem '+MG_CFG.meta+' tarefas até '+mgDM(MG_CFG.prazo)+'.</div></div>';
 }
 liga.mguiada=()=>{
