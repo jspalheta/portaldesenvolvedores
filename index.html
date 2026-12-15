@@ -681,7 +681,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.6.1';
+const VERSAO='3.6.2';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -4558,6 +4558,14 @@ function enviaPesquisas(silencioso){
 }
 
 /* ---- lista de clientes ---- */
+/* Rota com data ("Dia 3 · 17/12 e 24/12"): a 1ª data é a 1ª visita, a 2ª é o retorno.
+   A lista mostra um filtro por DIA (1ª visita + retorno marcados para aquele dia), e não um por texto de rota. */
+const pqDatas=c=>{const r=String(c&&c.rota||'');return /^Dia \d+ · /.test(r)?(r.slice(r.indexOf('·')+1).match(/\d{2}\/\d{2}/g)||[]):[]};
+const pqDtOrd=d=>{const [dd,mm]=d.split('/').map(Number);return (mm<6?mm+12:mm)*100+dd};
+const pqHojeDM=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
+const PQ_SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const pqDtSem=d=>{const [dd,mm]=d.split('/').map(Number),a=new Date().getFullYear(),y=(mm<6&&new Date().getMonth()>=6)?a+1:a;return PQ_SEM[new Date(y,mm-1,dd).getDay()]};
+const pqEhRetorno=(c,d)=>{const ds=pqDatas(c);return ds.length>1&&ds.indexOf(d)>0};
 function pqLista(){
   const l=pqCli().slice();
   l.forEach(c=>{c.dGps=GPSPERTO?kmAte(GPSPERTO.lat,GPSPERTO.lon,c.lat,c.lon):null;
@@ -4570,7 +4578,8 @@ function pqCartao(c){
   const g=pqReg(c.cod),volta=pqVoltar(c),temGps=GPSPERTO&&c.dGps!=null,cod=esc(String(c.cod));
   const seta=temGps?'<span class="pdir" style="transform:rotate('+Math.round(c.rumo)+'deg)"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg></span>':'';
   const quando=g&&g.r&&PQ_PERIODO[g.r.volta_quando];
-  const selo=!g?'':volta?'<span class="pqst w">Voltar'+(quando?' '+quando:'')+'</span>':'<span class="pqst p">Respondida</span>';
+  const selo=(PQF.rota&&PQF.rota.slice(0,2)==='d:'&&pqEhRetorno(c,PQF.rota.slice(2))?'<span class="pqst w">Retorno</span>':'')+
+    (!g?'':volta?'<span class="pqst w">Voltar'+(quando?' '+quando:'')+'</span>':'<span class="pqst p">Respondida</span>');
   return '<div class="pc" data-cod="'+cod+'">'+
     '<div class="pd">'+(temGps
       ?'<b>'+fmtKm(c.dGps)+'</b><span>de você</span><small>'+seta+PONTOS[Math.round(c.rumo/45)%8]+' · '+tempoAte(c.dGps)+'</small>'
@@ -4592,14 +4601,20 @@ function vPesquisa(){
       '<button class="cta o" onclick="sincroniza(false)">Sincronizar agora</button>';
   const feitas=todos.filter(pqFeita).length,voltar=todos.filter(pqVoltar).length,env=pqPend().length;
   const fazer=todos.length-feitas-voltar,pct=Math.round(feitas/todos.length*100);
-  const rotas={};todos.forEach(c=>{const k=String(c.rota||'—');rotas[k]=(rotas[k]||0)+1});
+  const rotas={},dias={};todos.forEach(c=>{const ds=pqDatas(c);
+    if(ds.length)ds.forEach(d=>{dias[d]=(dias[d]||0)+1});else{const k=String(c.rota||'—');rotas[k]=(rotas[k]||0)+1}});
+  const ds=Object.keys(dias).sort((a,b)=>pqDtOrd(a)-pqDtOrd(b)),hj=pqHojeDM();
   const rs=Object.keys(rotas).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
+  const nf=ds.length+rs.length;
   const q=PQF.q.trim().toLowerCase();
   const f=todos.filter(c=>{
-    if(PQF.st==='fazer'&&pqReg(c.cod))return false;
+    const dia=PQF.rota&&PQF.rota.slice(0,2)==='d:'?PQF.rota.slice(2):'';
+    const ret=dia&&pqEhRetorno(c,dia);      /* retorno do dia aparece mesmo já respondido */
+    if(PQF.st==='fazer'&&pqReg(c.cod)&&!ret)return false;
     if(PQF.st==='voltar'&&!pqVoltar(c))return false;
     if(PQF.st==='feitas'&&!pqFeita(c))return false;
-    if(PQF.rota&&String(c.rota||'—')!==PQF.rota)return false;
+    if(dia){if(pqDatas(c).indexOf(dia)<0)return false}
+    else if(PQF.rota&&(pqDatas(c).length||String(c.rota||'—')!==PQF.rota))return false;
     if(q&&!((c.nome||'')+' '+c.cod+' '+(c.bairro||'')).toLowerCase().includes(q))return false;
     return true;
   });
@@ -4619,8 +4634,9 @@ function vPesquisa(){
      '<input id="pqq" placeholder="Nome, código ou bairro" value="'+esc(PQF.q)+'"></div></div>'+
    '<div class="chips">'+[['fazer','A fazer · '+fmt(fazer)],['voltar','Voltar · '+fmt(voltar)],['feitas','Feitas · '+fmt(feitas)],['todas','Todas']]
       .map(([k,t])=>'<button class="'+(PQF.st===k?'on':'')+'" onclick="PQF.st=\''+k+'\';PQF.n=40;render()">'+t+'</button>').join('')+
-     (rs.length>1?'<i></i><button class="'+(!PQF.rota?'on':'')+'" onclick="PQF.rota=\'\';PQF.n=40;render()">Todas as rotas</button>'+
-       rs.map(r=>'<button class="'+(PQF.rota===r?'on':'')+'" onclick="PQF.rota='+JSON.stringify(r).replace(/"/g,'&quot;')+';PQF.n=40;render()">Rota '+esc(r)+' · '+rotas[r]+'</button>').join(''):'')+
+     (nf>1?'<i></i><button class="'+(!PQF.rota?'on':'')+'" onclick="PQF.rota=\'\';PQF.n=40;render()">'+(ds.length?'Todos os dias':'Todas as rotas')+'</button>'+
+       ds.map(d=>'<button class="'+(PQF.rota==='d:'+d?'on':'')+'" onclick="PQF.rota=\'d:'+d+'\';PQF.n=40;render()">'+(d===hj?'Hoje ':'')+pqDtSem(d)+' '+d+' · '+dias[d]+'</button>').join('')+
+       rs.map(r=>'<button class="'+(PQF.rota===r?'on':'')+'" onclick="PQF.rota='+JSON.stringify(r).replace(/"/g,'&quot;')+';PQF.n=40;render()">'+(/^(Dia|\d)/.test(r)?'Rota ':'')+esc(r)+' · '+rotas[r]+'</button>').join(''):'')+
    '</div>';
   h+=f.length?f.slice(0,PQF.n).map(pqCartao).join(''):'<div class="vazio">'+
       (PQF.st==='fazer'&&!q&&!PQF.rota?'<b>Tudo respondido.</b><br>Não sobrou cliente a fazer nesta pesquisa.':'Nenhum cliente com esse filtro.')+'</div>';
