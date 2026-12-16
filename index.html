@@ -684,7 +684,7 @@ textarea.pqou{min-height:58px;margin:-1px 0 9px;border-color:var(--blue)}
    A base vem embutida e funciona sem internet. As respostas ficam no aparelho
    e sobem para a planilha assim que houver sinal.
    =========================================================================== */
-const VERSAO='3.7.0';
+const VERSAO='3.7.1';
 
 /* ---------------- auditoria: erros do app e "estou vivo" ----------------
    Guarda no aparelho os erros que acontecem e manda para o painel de auditoria,
@@ -2018,10 +2018,34 @@ function sincroniza(silencioso,restaurar){
    })
    .catch(e=>{
      if(e.semSessao)return sessaoPerdida();
+     /* 3.7.1: o gestor trocou a categoria do desenvolvedor (ex.: saiu de STILL e foi para Digital).
+        O app ainda pedia a categoria antiga e o servidor recusava tudo. Agora ele relê as
+        categorias da conta, passa para a que vale e sincroniza de novo, sem precisar sair e entrar. */
+     if(/n[aã]o est[aá] mais na categoria/i.test(e.message||'')&&!catRelida){
+       catRelida=true;
+       return rpc('quem_sou',null,false,true).then(q=>{
+         const antes=S.cat;S.cats=catsApp(q&&q.categorias);escolheCat();
+         if(S.cat&&S.cat!==antes){
+           const nova=(S.cats||[]).find(c=>c.id===S.cat)||{};
+           /* sem nada a enviar, limpa o que era da categoria antiga (como na troca pelo botão);
+              com registros na fila, eles ficam guardados no aparelho */
+           if(!(pendentes().length+pqPend().length)){
+             let pin=null;try{pin=localStorage.getItem(K_PIN)}catch(x){}
+             const guarda={login:S.login,nome:S.nome,email:S.email,amb:S.amb,cats:S.cats,cat:S.cat};
+             trocaDeUsuario();Object.assign(S,guarda);
+             try{if(pin)localStorage.setItem(K_PIN,pin)}catch(x){}
+           }
+           toast('Sua categoria agora é '+(nova.nome||S.cat)+'. Atualizando…');
+         }
+         save();pintaCatsel();pintaAmbiente();if(!S.cat)atualizaTela(true);
+         setTimeout(()=>{sincroniza(silencioso,true);setTimeout(()=>{catRelida=false},60000)},50);
+       }).catch(()=>{if(!silencioso)toast('Não consegui sincronizar: '+(e.message||'sem conexão'))});
+     }
      if(!silencioso)toast('Não consegui sincronizar: '+(e.message||'sem conexão'));
    })
    .finally(()=>{sincronizando=false;girando(false)});
 }
+let catRelida=false;
 function girando(on){
   const b=$('bsinc'); if(!b)return;
   b.classList.toggle('girando',!!on);
